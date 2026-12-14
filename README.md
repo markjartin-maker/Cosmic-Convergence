@@ -119,7 +119,12 @@ Champion cards are on hold for now.
   Token. Upgrades and Downgrades stay unless the card says otherwise (or has
   Fading), and a base can hold several.
 - **Card text**: write `[Trap]` for a keyword tag, and `*(like this)*` for
-  italic reminder text. The keyword buttons above the text box insert them.
+  italic reminder text. The keyword buttons above the text box insert them;
+  with **With reminder** ticked they also write the keyword's short reminder,
+  like `[Reflex] *(Play any time.)*`. The **Keyword helper** under the text
+  box explains every keyword in your text and has **Add (…)** buttons (or
+  **Add all reminders**) for any that don't have their reminder yet. Short
+  reminders are editable in Editors → Keywords.
   Unknown keywords show as grey tags. Some keywords take a number:
   `[Fading 3]`, or `[Spend] 10:` for a Spend that also costs 10 Stardust.
 - **Keywords the table understands**:
@@ -248,8 +253,12 @@ Champion cards are on hold for now.
   - **Shop**: with one of your units in the Forge, press **Open the Shop**
     on your turn (or click the ring). You get 4 private offers for the
     round: Draw, Hidden, Vision, Shard Enhancer, Shard Longevity, Combo
-    Extender, or a card from your own deck at its cost. Items and prices
-    are in Editors → Shop.
+    Extender, Battle Cell (+25% Battle), Shield Cell (+25% Shield), Hull
+    Patch (heal 4), Shard Cache (draw a shard), Reboot (ready all your
+    units), or a card from your own deck at its cost. The Shop **restocks
+    every round** (once everyone has had a turn): crates drop onto it, a
+    notice says so, and your next visit rolls new offers. Items and prices
+    are in Editors → Shop (new built-in items join a saved list).
   - **Star Cannon**: attacking with a unit that's in the Forge loads the
     shot (×1.2) instead of hitting now. Loaded shots glow on the ring and
     are listed under the table; they all fire at the end of the round.
@@ -265,10 +274,48 @@ Champion cards are on hold for now.
   Use **Viewing as** to play any seat; **Follow the turn** switches seats
   for you (and to the defender when an attack waits for an answer).
 
+## Look and feel: "Convergence instrument"
+
+The table is a star-navigation instrument: part brass orrery, part
+freighter console. Everything moves on orbits.
+
+- **Colours**: abyss ink `#0A1026`, chart blue `#17284F`, brass `#C9A24A`,
+  starlight `#F2E9D0`, and two signals that only ever mean one thing:
+  red `#E5533D` (Battle and damage) and ice `#8FD8E8` (Shield and defence).
+- **Fonts** (in `fonts/`, served by the site itself, no Google Fonts):
+  Big Shoulders Display for numbers and headings, Big Shoulders Stencil
+  Display for words stamped on machines, Atkinson Hyperlegible for reading.
+  Card faces keep Unbounded and Manrope for now.
+- **Shapes**: cards are rounded; machinery (buttons, panels, the console,
+  inputs) has cut corners; celestial things (HP dials, the Forge ring,
+  planets) are round. Cut corners need a recent Chrome/Edge; other browsers
+  show nearly square corners.
+- **Motion**: shots and played cards fly on curved paths and trace a thin
+  orbit line; big hits crack a brass ring; your turn opens with a brass and
+  an ice orbit sweeping in and meeting where the words appear.
+
 ## Animations and sound
 
 Everyone at the table sees the same moments, at the speed they chose in
 Tools (Full, Fast or Off; reduced motion on your device is respected).
+**Off** also stops every looping animation below.
+
+- **The cockpit** (your console under the table): your Pilot's portrait in
+  an HP ring (green, then amber, then red with a "Hull critical" alarm and
+  red screen edges at 30% or less); the **Battle reactor**, 20 cells with
+  plasma flowing through them, a notch at the attack cost, sparks and an
+  "Attack ready" flare when you cross it, and a glowing Commence attack
+  button; the **Shield matrix**, 10 crystal hexes that fill and shine, and
+  arm with a flash at 100%; **Stardust** that counts up as glitter flies in;
+  and End turn with a Space keycap. Every change slides and pops a +/−
+  number. When your turn starts, the console flickers on and a light runs
+  along its top edge.
+- **The table is alive**: three layers of stars and drifting nebulae move
+  with your mouse (parallax), a distant ringed planet, shooting stars now
+  and then, an aurora drifting over the felt, runes turning around the
+  Forge ring with sparks in orbit, a scan line over the active player's
+  side, units that glow softly while ready, hand cards that tilt toward
+  your pointer with a glare, and a faint comet trail behind your pointer.
 
 - **Targeting star**: its size follows the impact. Small effects (1–3) get
   a thin quick star, medium ones a bigger star with sparks, and big ones
@@ -441,3 +488,5 @@ update.
 - `supabase/g2-03-matches.sql`: adds rooms and matches to an older setup.
 - `supabase/g2-04-requests.sql`: adds the Requests page to an older setup.
 - `js/views-requests.js`: the Requests page.
+- `js/hud.js`: the cockpit under the table and the living backdrop.
+- `css/fonts.css`, `fonts/`: the self-hosted fonts and their licences.

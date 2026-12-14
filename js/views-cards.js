@@ -181,9 +181,53 @@ window.CardViews = (() => {
         textArea.focus();
         paintPreview();
       };
+      // Keyword helper: insert a keyword (with its short reminder, if you
+      // like), and see what each keyword in the text means.
+      const kws = S().config.keywords;
+      const withReminder = () => { try { return localStorage.getItem('g2-kw-reminder') !== 'off'; } catch (e) { return true; } };
+      const shortFor = (k, n) => {
+        const t = (k.short || k.reminder || '').trim();
+        return n != null ? t.replace(/\bN\b/, n) : t.replace(/\bN\b/, '3');
+      };
+      const tagText = k => (k.id === 'fading' ? '[' + k.name + ' 3]' : '[' + k.name + ']');
       const kwBar = h('div', { class: 'kw-bar', 'aria-label': 'Insert a keyword' },
-        S().config.keywords.map(k => h('button', { type: 'button', class: 'kw-insert', title: k.reminder, on: { click: () => insert('[' + k.name + '] ') } }, Cards.richText('[' + k.name + ']'))),
-        h('button', { type: 'button', class: 'btn ghost sm', title: 'Italic reminder text', on: { click: () => insert('*(reminder)*') } }, '*(italic)*'));
+        kws.map(k => h('button', { type: 'button', class: 'kw-insert', title: `${k.reminder}${k.short ? `\nOn cards: (${k.short})` : ''}`,
+          on: { click: () => insertAndHelp(tagText(k) + (withReminder() && shortFor(k) ? ` *(${shortFor(k)})*` : '') + ' ') } }, Cards.richText(tagText(k)))),
+        h('label', { class: 'check small kw-rem-toggle', title: 'Also write the short reminder after the keyword' },
+          h('input', { type: 'checkbox', checked: withReminder(), on: { change: e => { try { localStorage.setItem('g2-kw-reminder', e.target.checked ? 'on' : 'off'); } catch (er) { /* private mode */ } } } }),
+          'With reminder'));
+      // Keywords used in the text, what they mean, and their reminders.
+      const kwHelp = h('div', { class: 'kw-help', 'aria-live': 'polite' });
+      const findKw = name => kws.find(k => k.name.toLowerCase() === name.toLowerCase());
+      const tagsIn = text => [...String(text || '').matchAll(/\[([^\]]+)\](\s*:?\s*\*\()?/g)].map(m => {
+        const raw = m[1].trim(), num = (raw.match(/\s(\d+)$/) || [])[1];
+        return { raw, k: findKw(raw.replace(/\s+\d+$/, '')), num, has: !!m[2], at: m.index + m[0].length - (m[2] ? m[2].length : 0) };
+      }).filter(x => x.k);
+      const addReminder = tag => {
+        const text = textArea.value;
+        const t = tagsIn(text).find(x => x.raw === tag.raw && !x.has);
+        if (!t) return;
+        const ins = ` *(${shortFor(t.k, t.num)})*`;
+        textArea.value = text.slice(0, t.at) + ins + text.slice(t.at);
+        card.text = textArea.value; paintPreview(); paintHelp();
+      };
+      const paintHelp = () => {
+        const tags = tagsIn(textArea.value);
+        const seen = new Set();
+        const rows = tags.filter(x => !seen.has(x.raw) && seen.add(x.raw));
+        const missing = rows.filter(x => !x.has && shortFor(x.k, x.num));
+        kwHelp.replaceChildren(...(rows.length ? [
+          h('div', { class: 'kw-help-head' }, h('strong', null, 'Keyword helper'),
+            missing.length > 1 ? h('button', { type: 'button', class: 'btn ghost sm', on: { click: () => { missing.forEach(addReminder); } } }, 'Add all reminders') : null),
+          h('ul', null, rows.map(x => h('li', null,
+            h('span', { class: 'kw-help-tag' }, Cards.richText('[' + x.raw + ']')),
+            h('span', { class: 'kw-help-text' }, x.k.reminder || 'No reminder yet (Editors → Keywords).'),
+            !x.has && shortFor(x.k, x.num) ? h('button', { type: 'button', class: 'btn ghost sm', title: 'Writes the short reminder on the card', on: { click: () => addReminder(x) } }, `Add (${shortFor(x.k, x.num)})`) : h('span', { class: 'kw-help-ok' }, x.has ? 'Reminder on card' : '')))),
+        ] : [h('p', { class: 'hint' }, 'Keyword helper: click a keyword above to add it. Keywords in your text are explained here.')]));
+      };
+      textArea.addEventListener('input', paintHelp);
+      const insert0 = insert;
+      const insertAndHelp = str => { insert0(str); paintHelp(); };
 
       const artBox = (label, key, isAlt) => {
         const has = !!card[key];
@@ -225,7 +269,8 @@ window.CardViews = (() => {
             h('select', { id: 'mk-rarity', on: { change: e => { card.rarity = e.target.value; paintPreview(); } } },
               Data.RARITIES.map(r => h('option', { value: r.id, selected: card.rarity === r.id }, r.name))))),
         h('div', { class: 'field' }, h('label', { for: 'mk-text' }, card.card_type === 'pilot' ? 'Passive' : 'Card text'), kwBar, textArea,
-          h('p', { class: 'hint' }, 'Write [Keyword] for a keyword tag. Keywords are managed in Editors → Keywords.')),
+          h('p', { class: 'hint' }, 'Write [Keyword] for a keyword tag and *(text)* for italic reminder text. Keywords are managed in Editors → Keywords.'), kwHelp),
+        (paintHelp(), null),
         h('div', { class: 'art-grid' },
           artBox('Art', 'image_url', false),
           artBox('Alternate art', 'alt_image_url', true)),

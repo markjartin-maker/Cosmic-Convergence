@@ -21,6 +21,7 @@ window.Table = (() => {
   async function open(el, matchId) {
     close();
     T = { id: matchId, el, v: null, as: null, follow: true, sel: null, lastFx: null, undo: [], side: 'log', busy: false, timers: [] };
+    Hud.startAmbient();
     const t = T;
     el.append(h('div', { class: 'table-loading' }, 'Setting up the table…'));
     await refresh(true);
@@ -33,6 +34,7 @@ window.Table = (() => {
   function close() {
     if (!T) return;
     hidePreview(); closeMenu();
+    Hud.stopAmbient();
     T = null;
   }
 
@@ -165,7 +167,8 @@ window.Table = (() => {
       forgeEl(),
       mySeatEl());
     const main = h('div', { class: 'table-main' }, h('div', { class: 'turnbar', id: 'turnbar' }), selBanner(), board, handEl(), comboHud());
-    fill(T.el, h('div', { class: 'table-wrap' + wrapClass() }, main, sideAside()), overlays());
+    fill(T.el, h('div', { class: 'table-wrap' + wrapClass(), style: { '--clock': Hud.clock() } }, main, sideAside(), dangerEl()), overlays());
+    afterPaint();
     paintTurnbar();
   }
 
@@ -216,7 +219,17 @@ window.Table = (() => {
       on: { click: () => clickPlayer(pid) } },
       settings.view === '3d' ? h('span', { class: 'holo-name', 'aria-hidden': 'true' }, p.name) : null,
       d ? zoomable(Cards.render(d, { width }), d) : h('div', { class: 'deck-empty-pilot' }, p.name),
-      h('div', { class: 'hp-badge', title: 'HP' }, h('span', { 'aria-hidden': 'true' }, '♥'), ' ', String(p.hp)));
+      hpDial(p));
+  }
+  // HP as a small dial: an arc around the number (celestial things are round).
+  function hpDial(p) {
+    const max = T.v.pub.balance.pilot_hp || 25, ratio = Math.max(0, Math.min(1, p.hp / max));
+    const R = 15, C = 2 * Math.PI * R;
+    const tone = ratio > 0.6 ? '#6fd39a' : ratio > 0.3 ? '#e0bc63' : '#e5533d';
+    const el = h('div', { class: 'hp-badge hp-dial', title: `HP ${p.hp} of ${max}`, style: { '--tone': tone } });
+    el.innerHTML = `<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="${R}" class="d-back"/><circle cx="20" cy="20" r="${R}" class="d-arc" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${(C * (1 - ratio)).toFixed(1)}"/></svg>`;
+    el.append(h('b', null, String(p.hp)));
+    return el;
   }
   function rangeBar(label, rg, cls) {
     return h('div', { class: 'mini-bar ' + cls, title: `${label}: somewhere between ${rg[0]}% and ${rg[1]}%` },
@@ -292,11 +305,12 @@ window.Table = (() => {
             h('div', { class: 'stardust big', title: 'Stardust' }, h('i', { class: 'ic-dust', 'aria-hidden': 'true' }), p.stardust),
             myTurn() ? h('div', { class: 'combo-pill' + (v.pub.combo >= 5 ? ' hot' : v.pub.combo >= 3 ? ' warm' : ''), title: 'Every card you play this turn multiplies your output' },
               'Combo ×' + (Math.round(cm * 100) / 100), h('small', null, ` ${v.pub.combo || 0} card${v.pub.combo === 1 ? '' : 's'}`)) : null),
-          h('div', { class: 'battle-row' }, exactBar('Battle', v.priv.battle, 'battle'), attackButton()),
-          exactBar('Shield', v.priv.shield, 'shield'),
+          (() => { const prev = T.hud && T.hud.me === pid ? T.hud : {}; T.hud = { me: pid, battle: v.priv.battle, shield: v.priv.shield, hp: p.hp, dust: p.stardust };
+            return h('div', { class: 'flat-gauges' }, h('div', { class: 'battle-row' }, Hud.battleGauge(v.priv.battle, prev.battle, v.pub.balance.attack_cost, { compact: true }), attackButton()),
+              Hud.shieldMatrix(v.priv.shield, prev.shield, { compact: true })); })(),
           counts(pid),
           statusChips(p),
-          myTurn() ? h('button', { class: 'btn primary sm seat-end', title: 'Shortcut: Space', on: { click: endTurn } }, 'End turn') : null)),
+          myTurn() ? endTurnBtn(true) : null)),
       h('div', { class: 'seat-row' }, hiddenPile(pid, 56), unitsRow(pid, 78)),
       p.artifacts.length ? unitsRow(pid, 60, 'artifacts') : null,
       baseRow(pid, 56));
@@ -366,9 +380,10 @@ window.Table = (() => {
     const layer = h('div', { class: 'forge-layer' }, h('div', { class: 'forge-anchor' }, forgeObject()));
     // The Forge bar floats in the table's empty top corner, so the table
     // itself gets that height.
-    const stage = h('div', { class: 'stage3d' }, h('div', { class: 'scene3d' }, top, layer), h('div', { class: 'stage-corner' }, forgeBar()));
+    const stage = h('div', { class: 'stage3d' }, Hud.backdrop(), h('div', { class: 'scene3d' }, top, layer), h('div', { class: 'stage-corner' }, forgeBar()));
     const main = h('div', { class: 'table-main' }, h('div', { class: 'turnbar', id: 'turnbar' }), selBanner(), stage, myHud(), handEl(), comboHud());
-    fill(T.el, h('div', { class: 'table-wrap view-3d' + wrapClass() }, main, sideAside()), overlays());
+    fill(T.el, h('div', { class: 'table-wrap view-3d' + wrapClass(), style: { '--clock': Hud.clock() } }, main, sideAside(), dangerEl()), overlays());
+    afterPaint();
     fitStage(stage, top);
     paintTurnbar();
   }
@@ -468,7 +483,7 @@ window.Table = (() => {
   function thick(el, n) {
     const layers = Math.max(1, Math.min(9, Math.ceil(n / 5)));
     const sh = [];
-    for (let i = 1; i <= layers; i++) sh.push(`${(i * 1.1).toFixed(1)}px ${(i * 1.6).toFixed(1)}px 0 ${i % 2 ? '#0a0720' : '#2b1f74'}`);
+    for (let i = 1; i <= layers; i++) sh.push(`${(i * 1.1).toFixed(1)}px ${(i * 1.6).toFixed(1)}px 0 ${i % 2 ? '#0a0f1e' : '#273c6c'}`);
     sh.push(`0 ${8 + layers * 2}px 18px rgba(0, 0, 0, .55)`);
     el.style.boxShadow = sh.join(', ');
     return el;
@@ -498,6 +513,7 @@ window.Table = (() => {
     const label = fm.mode === 'shop' ? 'The Shop' : 'Star Cannon';
     return [
       h('div', { class: 'ring3d mode-' + fm.mode, dataset: { drop: 'forge' }, title: `The Forge is ${fm.mode === 'shop' ? 'the Shop' : 'the Star Cannon'} for ${fm.roundsLeft} more round${fm.roundsLeft === 1 ? '' : 's'}` },
+        h('div', { class: 'ring-runes', 'aria-hidden': 'true' }), h('div', { class: 'ring-sparks', 'aria-hidden': 'true' }, h('i'), h('i'), h('i')),
         h('div', { class: 'ring-line', 'aria-hidden': 'true' }), h('div', { class: 'ring-line inner', 'aria-hidden': 'true' }), arm,
         h('div', { class: 'forge-platform', 'aria-hidden': 'true' }),
         !(T.firing > 0) && fm.mode === 'shop' ? h('div', { class: 'shop-shadow', 'aria-hidden': 'true' }) : null,
@@ -595,16 +611,30 @@ window.Table = (() => {
   }
   // Your numbers, flat and readable under the table.
   function myHud() {
-    const v = T.v, p = P(v.me);
-    return h('div', { class: 'my-hud' + (myTurn() ? ' active' : '') },
-      h('div', { class: 'hud-id' },
-        h('strong', null, p.name), p.out ? h('span', { class: 'pill' }, 'Out') : null,
-        h('span', { class: 'hp-chip', title: 'HP' }, '♥ ' + p.hp),
-        h('span', { class: 'stardust big', title: 'Stardust' }, h('i', { class: 'ic-dust', 'aria-hidden': 'true' }), p.stardust),
-        myTurn() ? comboPill() : null),
-      h('div', { class: 'hud-bars' }, h('div', { class: 'battle-row' }, exactBar('Battle', v.priv.battle, 'battle'), attackButton()), exactBar('Shield', v.priv.shield, 'shield')),
-      h('div', { class: 'hud-meta' }, counts(v.me), statusChips(p)),
-      myTurn() ? h('button', { class: 'btn primary', title: 'Shortcut: Space', on: { click: endTurn } }, 'End turn') : null);
+    const v = T.v, p = P(v.me), B = v.pub.balance;
+    const prev = T.hud && T.hud.me === v.me ? T.hud : {};
+    T.hud = { me: v.me, battle: v.priv.battle, shield: v.priv.shield, hp: p.hp, dust: p.stardust, mine: myTurn() };
+    const powerUp = prev.mine === false && myTurn();
+    if (prev.dust != null && p.stardust > prev.dust) setTimeout(() => Hud.dustTrail(document.querySelector('.zone3d.z-s .seat-pilot, .seat-s .seat-pilot'), Math.min(18, 6 + Math.round((p.stardust - prev.dust) / 3))), 80);
+    const pc = pilotColours(v.me);
+    return h('div', { class: 'cockpit' + (myTurn() ? ' active' : '') + (p.out ? ' out' : '') + (v.priv.battle >= B.attack_cost ? ' armed-battle' : ''), style: { '--pc1': pc[0], '--pc2': pc[1] || pc[0] }, dataset: powerUp ? { power: '1' } : {} },
+      h('div', { class: 'ck-deco', 'aria-hidden': 'true' },
+        h('i', { class: 'ck-corner tl' }), h('i', { class: 'ck-corner tr' }), h('i', { class: 'ck-corner bl' }), h('i', { class: 'ck-corner br' }),
+        h('i', { class: 'ck-scan' }), h('i', { class: 'ck-energy' }), h('i', { class: 'ck-grid' })),
+      Hud.pilotRing(p, v.defs[p.pilot], pc, B.pilot_hp, prev.hp),
+      h('div', { class: 'ck-name' },
+        h('strong', null, p.name),
+        p.out ? h('span', { class: 'pill' }, 'Out') : myTurn() ? h('span', { class: 'ck-turn' }, 'Your turn') : h('span', { class: 'ck-wait' }, `${P(v.pub.turn) ? P(v.pub.turn).name : 'Someone'}'s turn`),
+        statusChips(p)),
+      h('div', { class: 'ck-gauges' },
+        h('div', { class: 'battle-row' }, Hud.battleGauge(v.priv.battle, prev.battle, B.attack_cost), attackButton()),
+        Hud.shieldMatrix(v.priv.shield, prev.shield)),
+      h('div', { class: 'ck-side' }, Hud.dust(p.stardust, prev.dust), myTurn() ? comboPill() : null, counts(v.me)),
+      myTurn() ? endTurnBtn() : null);
+  }
+  function endTurnBtn(small) {
+    return h('button', { class: 'btn primary end-turn-btn' + (small ? ' sm' : ''), title: 'Shortcut: Space', on: { click: endTurn } },
+      h('span', null, 'End turn'), h('span', { class: 'chev', 'aria-hidden': 'true' }, h('i'), h('i'), h('i')), h('kbd', null, 'Space'));
   }
 
   // ---------- the Hidden slot ----------
@@ -766,7 +796,7 @@ window.Table = (() => {
       const v = T.v, shop = v.priv.shop; if (!shop) return;
       const dust = P(v.me).stardust;
       fill(body,
-        h('p', { class: 'muted' }, 'Only you can see these offers, and they change every round. You have ', h('strong', null, `${dust} Stardust`), '.'),
+        h('p', { class: 'muted shop-intro' }, h('span', { class: 'stock-chip' }, `Round ${v.pub.round} stock`), ' Only you can see these offers. The Shop restocks every round. You have ', h('strong', null, `${dust} Stardust`), '.'),
         h('div', { class: 'shop-grid' }, shop.offers.map((o, i) => {
           const price = Game.offerPrice(v, o), bought = shop.bought.includes(i), d = o.def && v.defs[o.def];
           return h('div', { class: 'shop-offer' + (bought ? ' bought' : '') + (o.deck ? ' deck' : '') },
@@ -1148,6 +1178,10 @@ window.Table = (() => {
   }
 
   // ---------- side panel: log, Math, tools ----------
+  // Low HP: the edges of the screen pulse red.
+  const dangerEl = () => { const p = P(T.v.me); return p && !p.out && p.hp > 0 && p.hp <= T.v.pub.balance.pilot_hp * 0.3 ? h('div', { class: 'danger-vignette', 'aria-hidden': 'true' }) : null; };
+  // After the stage is sized (fitStage), so floaters start in the right place.
+  function afterPaint() { const el = T.el; requestAnimationFrame(() => { if (T && T.el === el) { Hud.play(el); Hud.tiltHand(el); } }); }
   const wrapClass = () => (T.sel ? ' selecting sel-' + T.sel.mode : '') + (settings.side === 'hide' ? ' side-hidden' : '');
   const setSide = val => { settings.side = val; save(SIDE_KEY, val); paint(); };
   // The Log / Math / Tools panel, or (hidden) a slim tab to bring it back.
@@ -1314,7 +1348,7 @@ window.Table = (() => {
   const pilotColours = pid => {
     const d = P(pid) && T.v.defs[P(pid).pilot];
     const cols = ((d && d.colours) || []).map(c => Data.colour(c).hex);
-    return cols.length ? cols : ['#5ce1e6', '#9b7bff'];
+    return cols.length ? cols : ['#79c5d6', '#88a8f2'];
   };
   // One Star Cannon shot: the turret turns to the target, charges, recoils
   // and fires from the muzzle. After the last shot it settles back.
@@ -1366,7 +1400,7 @@ window.Table = (() => {
   }
   function celebrate() {
     const w = T.v.pub.winner;
-    Anim.fireworks(w ? [...pilotColours(w), '#ffc85c', '#ffffff'] : undefined, 12);
+    Anim.fireworks(w ? [...pilotColours(w), '#dbb764', '#ffffff'] : undefined, 12);
     if (window.Sound) Sound.play(w === T.v.me ? 'win' : 'lose');
   }
   function playFx(first, prevRects) {
@@ -1409,7 +1443,7 @@ window.Table = (() => {
           case 'down': Anim.down(locate(e.at)); break;
           case 'shatter': Anim.shatter(prevRects && prevRects[e.card], e.colour); break;
           case 'dissolve': Anim.dissolve(prevRects && prevRects[e.card]); break;
-          case 'lastlight': { const el = locate(e.at); Anim.burst(el, '#ffc85c'); Anim.num(el, 'Last Light', '#ffc85c'); break; }
+          case 'lastlight': { const el = locate(e.at); Anim.burst(el, '#dbb764'); Anim.num(el, 'Last Light', '#dbb764'); break; }
           case 'play': {
             if (!e.from) { Anim.burst(locate({ card: e.card }), e.colour); break; }
             const d = T.v.defs[e.def]; if (!d) break;
@@ -1443,6 +1477,16 @@ window.Table = (() => {
           case 'crate': ForgeArt.crate(document.querySelector('.forge-object.shop') || document.querySelector('.ring3d, .forge-panel'), locate({ player: e.by })); break;
           case 'modifier': Anim.banner(e.text, e.sub, 'modifier'); break;
           case 'forge': Anim.banner(e.text, '', 'forge'); break;
+          case 'restock': {
+            // New offers for everyone: crates rain onto the Shop.
+            const shopEl = document.querySelector('.forge-object.shop') || document.querySelector('.ring3d, .forge-panel');
+            if (shopEl) { shopEl.classList.remove('restocking'); void shopEl.offsetWidth; shopEl.classList.add('restocking'); setTimeout(() => shopEl.classList.remove('restocking'), 1800); }
+            const r = shopEl && shopEl.getBoundingClientRect();
+            const sky = k => ({ getBoundingClientRect: () => ({ left: r.left + (k - 1) * 110, top: r.top - 240, width: r.width, height: 20, right: r.right + (k - 1) * 110, bottom: r.top - 220 }) });
+            if (r) for (let k = 0; k < 3; k++) setTimeout(() => ForgeArt.crate(sky(k), shopEl), k * 180);
+            Hud.toast('The Shop restocks', 'New offers for everyone this round');
+            break;
+          }
         }
       }, delay);
       delay += e.kind === 'shoot' ? (e.swerve ? (fast ? 500 : 1000) : fast ? 300 : 650)

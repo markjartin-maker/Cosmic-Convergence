@@ -302,6 +302,7 @@ window.Game = (() => {
     }
     const before = forgeMode({ ...pub, round: endedRound }).mode, now = forgeMode(pub).mode;
     if (before !== now) { log(pub, now === 'shop' ? 'The Forge becomes the Shop.' : 'The Forge becomes the Star Cannon.'); fx(pub, { kind: 'forge', text: now === 'shop' ? 'The Shop opens' : 'The Star Cannon is ready' }); }
+    else if (now === 'shop') { log(pub, `The Shop restocks for round ${pub.round}: everyone gets new offers.`); fx(pub, { kind: 'restock' }); }
   }
 
   function endTurn(v) {
@@ -900,6 +901,11 @@ window.Game = (() => {
       case 'shard_enhancer': priv.enhance = (priv.enhance || 0) + 1; note = ' Their next Rage or Wisdom shard is stronger.'; break;
       case 'shard_longevity': priv.longevity = (priv.longevity || 0) + 1; note = ' Their next shard has no time limit.'; break;
       case 'combo_extender': priv.extender = pub.turnNo; note = ' They draw a card after each card they play this turn.'; break;
+      case 'battle_cell': priv.battle = clamp(priv.battle + 25, 0, 100); note = ' +25% Battle Bar.'; break;
+      case 'shield_cell': priv.shield = clamp(priv.shield + 25, 0, 100); note = ' +25% Shield Bar.'; break;
+      case 'hull_patch': { const was = me.hp; me.hp = Math.min(pub.balance.pilot_hp, me.hp + 4); note = ` Their Pilot heals ${me.hp - was} HP.`; fx(pub, { kind: 'num', at: { player: v.me }, text: `+${me.hp - was} HP` }); break; }
+      case 'shard_cache': out.ops.push({ op: 'draw_shared', n: 1 }); break;
+      case 'reboot': for (const uid of boardOf(me)) if (pub.cards[uid]) pub.cards[uid].exhausted = false; note = ' Their units are ready again.'; break;
       default:
         if (o.deck) out.ops.push({ op: 'take', uid: o.uid });
         else note = ` (${o.name} isn't automated: apply it by hand.)`;

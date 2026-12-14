@@ -104,22 +104,27 @@ window.Data = (() => {
     { id: 'shard_enhancer', name: 'Shard Enhancer', text: 'A Rage or Wisdom shard gives an extra +20%.', price: 12, weight: 2, enabled: true },
     { id: 'shard_longevity', name: 'Shard Longevity', text: "Removes a shard's duration.", price: 12, weight: 1, enabled: true },
     { id: 'combo_extender', name: 'Combo Extender', text: 'Draw a card after each card you play this turn. Those cards are discarded at the end of the turn.', price: 20, weight: 1, enabled: true },
+    { id: 'battle_cell', name: 'Battle Cell', text: '+25% Battle Bar.', price: 10, weight: 2, enabled: true },
+    { id: 'shield_cell', name: 'Shield Cell', text: '+25% Shield Bar.', price: 10, weight: 2, enabled: true },
+    { id: 'hull_patch', name: 'Hull Patch', text: 'Your Pilot heals 4 HP.', price: 14, weight: 1, enabled: true },
+    { id: 'shard_cache', name: 'Shard Cache', text: 'Draw a shard from the shared deck.', price: 8, weight: 2, enabled: true },
+    { id: 'reboot', name: 'Reboot', text: 'Ready all your units.', price: 15, weight: 1, enabled: true },
     { id: 'deck_card', name: 'Deck card', text: 'A card from your own deck shows up for sale, at its cost.', price: 0, weight: 3, enabled: true, deckCard: true },
   ];
 
   // ---------- Keywords ----------
   const KEYWORDS = [
-    { id: 'cloaked', name: 'Cloaked', colour: 'violet', reminder: 'Can go in the Hidden slot for free.' },
-    { id: 'trap', name: 'Trap', colour: 'red', reminder: 'Can go in the Hidden slot for free. Can be revealed early in response to an attack.' },
-    { id: 'reflex', name: 'Reflex', colour: 'cyan', reminder: "Can be played right away, even on another player's turn." },
-    { id: 'attach', name: 'Attach', colour: 'gold', reminder: 'Attaches to a unit and leaves when that unit is defeated.' },
-    { id: 'spend', name: 'Spend', colour: 'gold', reminder: 'Exhaust this card to use the effect after it. "[Spend] 10:" also costs 10 Stardust.' },
-    { id: 'rogue', name: 'Rogue', colour: 'violet', reminder: 'While this unit is in the middle (the Forge), you may use the effect.' },
-    { id: 'parry', name: 'Parry', colour: 'cyan', reminder: 'Can answer an attack from your Hidden slot as soon as you end the turn you hid it. Blocks damage as the card says.' },
-    { id: 'guard', name: 'Guard', colour: 'green', reminder: 'Rivals must defeat this unit before they can attack your Pilot. It can be attacked even at your base.' },
-    { id: 'warp', name: 'Warp', colour: 'cyan', reminder: 'This unit arrives ready, so it can attack or move the turn it is played.' },
-    { id: 'fading', name: 'Fading', colour: 'grey', reminder: '"[Fading 3]": this card leaves the table at the end of your 3rd turn with it (counting the turn it arrives).' },
-    { id: 'last_light', name: 'Last Light', colour: 'red', reminder: 'Does the effect after it when this unit is defeated.' },
+    { id: 'cloaked', name: 'Cloaked', colour: 'violet', short: 'Hide for free.', reminder: 'Can go in the Hidden slot for free.' },
+    { id: 'trap', name: 'Trap', colour: 'red', short: 'Hide for free. Spring it when attacked.', reminder: 'Can go in the Hidden slot for free. Can be revealed early in response to an attack.' },
+    { id: 'reflex', name: 'Reflex', colour: 'cyan', short: 'Play any time.', reminder: "Can be played right away, even on another player's turn." },
+    { id: 'attach', name: 'Attach', colour: 'gold', short: 'Attach to a unit.', reminder: 'Attaches to a unit and leaves when that unit is defeated.' },
+    { id: 'spend', name: 'Spend', colour: 'gold', short: 'Exhaust to use.', reminder: 'Exhaust this card to use the effect after it. "[Spend] 10:" also costs 10 Stardust.' },
+    { id: 'rogue', name: 'Rogue', colour: 'violet', short: 'Usable while in the middle.', reminder: 'While this unit is in the middle (the Forge), you may use the effect.' },
+    { id: 'parry', name: 'Parry', colour: 'cyan', short: 'Answer an attack from hiding.', reminder: 'Can answer an attack from your Hidden slot as soon as you end the turn you hid it. Blocks damage as the card says.' },
+    { id: 'guard', name: 'Guard', colour: 'green', short: 'Protects your Pilot.', reminder: 'Rivals must defeat this unit before they can attack your Pilot. It can be attacked even at your base.' },
+    { id: 'warp', name: 'Warp', colour: 'cyan', short: 'Arrives ready.', reminder: 'This unit arrives ready, so it can attack or move the turn it is played.' },
+    { id: 'fading', name: 'Fading', colour: 'grey', short: 'Leaves after N of your turns.', reminder: '"[Fading 3]": this card leaves the table at the end of your 3rd turn with it (counting the turn it arrives).' },
+    { id: 'last_light', name: 'Last Light', colour: 'red', short: 'When defeated.', reminder: 'Does the effect after it when this unit is defeated.' },
   ];
 
   // ---------- Round modifiers ----------
@@ -152,9 +157,11 @@ window.Data = (() => {
     saved = saved || {};
     return {
       balance: { ...BALANCE, ...(saved.balance || {}) },
-      shop: Array.isArray(saved.shop) ? saved.shop : SHOP,
+      // Built-in Shop items added in later updates join a saved list too.
+      shop: Array.isArray(saved.shop) ? [...saved.shop, ...SHOP.filter(i => !saved.shop.some(x => x.id === i.id))] : SHOP,
       // Built-in keywords added in later updates join a saved list.
-      keywords: Array.isArray(saved.keywords) ? [...saved.keywords, ...KEYWORDS.filter(k => !saved.keywords.some(x => x.id === k.id))] : KEYWORDS,
+      // (A saved keyword without a short reminder borrows the built-in one.)
+      keywords: Array.isArray(saved.keywords) ? [...saved.keywords.map(k => (k.short != null ? k : { ...k, short: (KEYWORDS.find(x => x.id === k.id) || {}).short || '' })), ...KEYWORDS.filter(k => !saved.keywords.some(x => x.id === k.id))] : KEYWORDS,
       modifiers: Array.isArray(saved.modifiers) ? saved.modifiers : MODIFIERS,
       shared_deck: Array.isArray(saved.shared_deck) ? saved.shared_deck : SHARED_DECK,
     };

@@ -25,30 +25,30 @@ window.ForgeArt = (() => {
     el.setAttribute('aria-hidden', 'true');
     el.innerHTML = `<svg class="fo-svg" viewBox="0 120 300 215">
       <ellipse cx="190" cy="318" rx="118" ry="18" class="fo-shadow"/>
-      <ellipse cx="190" cy="300" rx="92" ry="26" fill="#1c1440"/>
-      <rect x="98" y="262" width="184" height="38" fill="#241a4d"/>
-      <ellipse cx="190" cy="262" rx="92" ry="26" fill="#33266b"/>
-      <ellipse cx="190" cy="262" rx="74" ry="20" class="cn-light" fill="none" stroke="#5ce1e6" stroke-width="3"/>
-      <circle cx="120" cy="284" r="4" fill="#ffc85c"/><circle cx="190" cy="292" r="4" fill="#ffc85c"/><circle cx="260" cy="284" r="4" fill="#ffc85c"/>
-      <path d="M162 258 L172 196 L208 196 L218 258 Z" fill="#3b2c78"/>
-      <path d="M172 196 L208 196 L200 186 L180 186 Z" fill="#4b3a94"/>
+      <ellipse cx="190" cy="300" rx="92" ry="26" fill="#18233c"/>
+      <rect x="98" y="262" width="184" height="38" fill="#1f2b48"/>
+      <ellipse cx="190" cy="262" rx="92" ry="26" fill="#2d3d64"/>
+      <ellipse cx="190" cy="262" rx="74" ry="20" class="cn-light" fill="none" stroke="#79c5d6" stroke-width="3"/>
+      <circle cx="120" cy="284" r="4" fill="#dbb764"/><circle cx="190" cy="292" r="4" fill="#dbb764"/><circle cx="260" cy="284" r="4" fill="#dbb764"/>
+      <path d="M162 258 L172 196 L208 196 L218 258 Z" fill="#344670"/>
+      <path d="M172 196 L208 196 L200 186 L180 186 Z" fill="#43598b"/>
       <g class="cn-barrel" transform="rotate(${REST} ${PIVOT[0]} ${PIVOT[1]})"><g class="cn-recoil">
-        <rect x="196" y="176" width="66" height="30" rx="6" fill="#2c2160"/>
-        <circle cx="250" cy="191" r="13" fill="#3a2d7a"/>
+        <rect x="196" y="176" width="66" height="30" rx="6" fill="#27365a"/>
+        <circle cx="250" cy="191" r="13" fill="#354772"/>
         <g class="cn-drum">${roundsSvg(rounds)}</g>
-        <path d="M40 178 L200 170 L200 212 L40 204 Z" fill="#4a3d8f"/>
-        <path d="M40 178 L200 170 L200 182 L40 186 Z" fill="#6a5bc0"/>
-        <path d="M40 200 L200 205 L200 212 L40 204 Z" fill="#30266a"/>
+        <path d="M40 178 L200 170 L200 212 L40 204 Z" fill="#455987"/>
+        <path d="M40 178 L200 170 L200 182 L40 186 Z" fill="#657db6"/>
+        <path d="M40 200 L200 205 L200 212 L40 204 Z" fill="#2d3d63"/>
         <rect class="cn-coil" x="72" y="172" width="12" height="38" rx="5"/>
         <rect class="cn-coil" x="100" y="171" width="12" height="40" rx="5"/>
         <rect class="cn-coil" x="128" y="170" width="12" height="42" rx="5"/>
-        <polygon points="158,168 176,166 184,191 176,216 158,214 150,191" fill="#2a1f5e"/>
+        <polygon points="158,168 176,166 184,191 176,216 158,214 150,191" fill="#253458"/>
         <polygon class="cn-core" points="167,178 176,191 167,204 158,191"/>
-        <polygon points="167,182 172,191 167,191" fill="#f3e6ff"/>
-        <path d="M14 191 L40 176 L40 206 Z" fill="#ffc85c"/>
-        <polygon points="10,191 24,182 22,170 32,178 40,172 36,184 40,191" fill="#ffd77e"/>
-        <polygon points="10,191 24,200 22,212 32,204 40,210 36,198 40,191" fill="#e9a93b"/>
-        <circle cx="22" cy="191" r="7" fill="#fff6d8" class="cn-mouth"/>
+        <polygon points="167,182 172,191 167,191" fill="#e8eefc"/>
+        <path d="M14 191 L40 176 L40 206 Z" fill="#dbb764"/>
+        <polygon points="10,191 24,182 22,170 32,178 40,172 36,184 40,191" fill="#e1c37e"/>
+        <polygon points="10,191 24,200 22,212 32,204 40,210 36,198 40,191" fill="#c29e4b"/>
+        <circle cx="22" cy="191" r="7" fill="#f0e2c1" class="cn-mouth"/>
         <polygon class="cn-flash" points="-30,191 -2,181 4,158 14,181 40,191 14,201 4,224 -2,201"/>
         <circle class="cn-tip" cx="10" cy="191" r="1" fill="none"/>
       </g></g>
@@ -63,35 +63,35 @@ window.ForgeArt = (() => {
     const el = document.createElement('div');
     el.className = 'forge-object shop' + (open ? ' open' : '');
     el.setAttribute('aria-hidden', 'true');
-    const drone = reduced() ? '' : `<g class="sh-drone"><circle r="9" fill="#6a5bc0"/><rect x="-10" y="-3" width="20" height="3" fill="#5ce1e6"/><circle r="3" fill="#ffc85c"/>
+    const drone = reduced() ? '' : `<g class="sh-drone"><circle r="9" fill="#657db6"/><rect x="-10" y="-3" width="20" height="3" fill="#79c5d6"/><circle r="3" fill="#dbb764"/>
       <animateMotion dur="7s" repeatCount="indefinite" path="M 490 196 m -120 0 a 120 30 0 1 0 240 0 a 120 30 0 1 0 -240 0"/></g>`;
     el.innerHTML = `<svg class="fo-svg" viewBox="370 80 250 270">
       <ellipse cx="490" cy="336" rx="120" ry="14" class="fo-shadow"/>
       <g class="sh-body">
-        <path d="M440 300 L540 300 L520 318 L460 318 Z" fill="#241a4d"/>
+        <path d="M440 300 L540 300 L520 318 L460 318 Z" fill="#1f2b48"/>
         <ellipse cx="490" cy="322" rx="22" ry="6" class="sh-thruster"/>
-        <path d="M402 250 L578 250 L560 300 L420 300 Z" fill="#2a2060"/>
-        <rect x="402" y="246" width="176" height="10" rx="3" fill="#ffc85c"/>
-        <rect x="424" y="186" width="10" height="62" fill="#3b2c78"/>
-        <rect x="546" y="186" width="10" height="62" fill="#3b2c78"/>
-        <path d="M398 186 L582 186 L590 168 L390 168 Z" fill="#33266b"/>
-        <path d="M390 168 L590 168 L574 140 L406 140 Z" fill="#4b3a94"/>
-        <path d="M390 168 q10 16 20 0 q10 16 20 0 q10 16 20 0 q10 16 20 0 q10 16 20 0 q10 16 20 0 q10 16 20 0 q10 16 20 0 q10 16 20 0 q10 16 20 0 Z" fill="#ffc85c"/>
-        <path d="M410 168 q10 16 20 0 Z M450 168 q10 16 20 0 Z M490 168 q10 16 20 0 Z M530 168 q10 16 20 0 Z M570 168 q10 16 20 0 Z" fill="#9b7bff"/>
+        <path d="M402 250 L578 250 L560 300 L420 300 Z" fill="#26365a"/>
+        <rect x="402" y="246" width="176" height="10" rx="3" fill="#dbb764"/>
+        <rect x="424" y="186" width="10" height="62" fill="#344670"/>
+        <rect x="546" y="186" width="10" height="62" fill="#344670"/>
+        <path d="M398 186 L582 186 L590 168 L390 168 Z" fill="#2d3d64"/>
+        <path d="M390 168 L590 168 L574 140 L406 140 Z" fill="#43598b"/>
+        <path d="M390 168 q10 16 20 0 q10 16 20 0 q10 16 20 0 q10 16 20 0 q10 16 20 0 q10 16 20 0 q10 16 20 0 q10 16 20 0 q10 16 20 0 q10 16 20 0 Z" fill="#dbb764"/>
+        <path d="M410 168 q10 16 20 0 Z M450 168 q10 16 20 0 Z M490 168 q10 16 20 0 Z M530 168 q10 16 20 0 Z M570 168 q10 16 20 0 Z" fill="#88a8f2"/>
         <g class="sh-sign">
-          <rect x="446" y="96" width="88" height="34" rx="8" fill="#5ce1e6" opacity=".22"/>
-          <rect x="446" y="96" width="88" height="34" rx="8" fill="none" stroke="#5ce1e6" stroke-width="2"/>
-          <rect x="486" y="130" width="8" height="10" fill="#5ce1e6" opacity=".5"/>
-          <polygon points="465,113 470,104 475,113 470,122" fill="#9be8ff"/>
-          <polygon points="490,104 493,111 500,112 494,116 496,123 490,119 484,123 486,116 480,112 487,111" fill="#ffd77e"/>
-          <circle cx="515" cy="113" r="7" fill="#c58cff"/>
+          <rect x="446" y="96" width="88" height="34" rx="8" fill="#79c5d6" opacity=".22"/>
+          <rect x="446" y="96" width="88" height="34" rx="8" fill="none" stroke="#79c5d6" stroke-width="2"/>
+          <rect x="486" y="130" width="8" height="10" fill="#79c5d6" opacity=".5"/>
+          <polygon points="465,113 470,104 475,113 470,122" fill="#b7e8f3"/>
+          <polygon points="490,104 493,111 500,112 494,116 496,123 490,119 484,123 486,116 480,112 487,111" fill="#e1c37e"/>
+          <circle cx="515" cy="113" r="7" fill="#97b3f4"/>
         </g>
-        <ellipse class="sh-pod" cx="438" cy="236" rx="18" ry="5" fill="#5ce1e6"/>
-        <ellipse class="sh-pod" cx="490" cy="236" rx="18" ry="5" fill="#ffc85c"/>
-        <ellipse class="sh-pod" cx="542" cy="236" rx="18" ry="5" fill="#c58cff"/>
-        <polygon points="438,212 447,224 438,236 429,224" fill="#9be8ff"/>
-        <rect x="480" y="208" width="20" height="28" rx="3" fill="#f2ecff"/><rect x="483" y="211" width="14" height="10" fill="#7b5cff"/>
-        <circle cx="542" cy="224" r="10" fill="#9b7bff"/><circle cx="539" cy="221" r="3" fill="#e9ddff"/>
+        <ellipse class="sh-pod" cx="438" cy="236" rx="18" ry="5" fill="#79c5d6"/>
+        <ellipse class="sh-pod" cx="490" cy="236" rx="18" ry="5" fill="#dbb764"/>
+        <ellipse class="sh-pod" cx="542" cy="236" rx="18" ry="5" fill="#97b3f4"/>
+        <polygon points="438,212 447,224 438,236 429,224" fill="#b7e8f3"/>
+        <rect x="480" y="208" width="20" height="28" rx="3" fill="#eef2fd"/><rect x="483" y="211" width="14" height="10" fill="#6c93ef"/>
+        <circle cx="542" cy="224" r="10" fill="#88a8f2"/><circle cx="539" cy="221" r="3" fill="#e0e9fc"/>
       </g>
       ${drone}
     </svg>`;
@@ -173,7 +173,7 @@ window.ForgeArt = (() => {
       { transform: `translate(${a.x - 14}px, ${a.y - 14}px) scale(.6) rotate(0deg)`, opacity: 0 },
       { transform: `translate(${(a.x + b.x) / 2 - 14}px, ${Math.min(a.y, b.y) - 90}px) scale(1.2) rotate(200deg)`, opacity: 1, offset: 0.5 },
       { transform: `translate(${b.x - 14}px, ${b.y - 14}px) scale(.9) rotate(360deg)`, opacity: 1 }],
-      { duration: (fast() ? 450 : 850), easing: 'cubic-bezier(.3,.6,.3,1)', fill: 'forwards' }).onfinish = () => { box.remove(); if (window.Anim) Anim.burst(toEl, '#ffc85c'); };
+      { duration: (fast() ? 450 : 850), easing: 'cubic-bezier(.3,.6,.3,1)', fill: 'forwards' }).onfinish = () => { box.remove(); if (window.Anim) Anim.burst(toEl, '#dbb764'); };
   }
 
   // ---------- The Star Cannon in real 3D, for the tilted table ----------

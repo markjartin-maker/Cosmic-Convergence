@@ -132,18 +132,19 @@ window.EditorViews = (() => {
         h('select', { 'aria-label': 'Tag colour', on: { change: e => { k.colour = e.target.value; paintTag(); } } },
           Data.TAG_COLOURS.map(c => h('option', { value: c.id, selected: k.colour === c.id }, c.name))),
         txt(k.reminder, { 'aria-label': 'Reminder text', maxlength: 200, class: 'grow', placeholder: 'What the keyword means' }, v => (k.reminder = v)),
+        txt(k.short || '', { 'aria-label': 'Short reminder for card text', maxlength: 60, placeholder: 'Short, for cards' }, v => (k.short = v)),
         h('button', { class: 'icon-btn', 'aria-label': 'Remove ' + k.name, on: { click: () => { draft.splice(i, 1); paint(); } } }, '×'));
     }));
     paint();
     panel.append(
-      h('p', { class: 'muted' }, 'Card text finds keywords by name: [Trap] becomes the Trap tag. If you rename a keyword, update the cards that use the old name.'),
+      h('p', { class: 'muted' }, 'Card text finds keywords by name: [Trap] becomes the Trap tag. If you rename a keyword, update the cards that use the old name. The short reminder is what the Card maker\'s keyword helper writes on cards, like [Reflex] (Play any time.).'),
       list,
       actions('keywords', () => {
         const names = draft.map(k => k.name.trim().toLowerCase());
         if (names.some(n => !n)) { U.toast('Every keyword needs a name.', 'error'); return null; }
         if (new Set(names).size !== names.length) { U.toast('Two keywords have the same name.', 'error'); return null; }
         return draft.map(k => ({ ...k, name: k.name.trim(), id: k.id || slug(k.name) }));
-      }, h('button', { class: 'btn', on: { click: () => { draft.push({ id: '', name: 'New keyword', colour: 'grey', reminder: '' }); paint(); } } }, 'Add keyword')));
+      }, h('button', { class: 'btn', on: { click: () => { draft.push({ id: '', name: 'New keyword', colour: 'grey', reminder: '', short: '' }); paint(); } } }, 'Add keyword')));
   }
 
   // ---------- Round modifiers ----------
