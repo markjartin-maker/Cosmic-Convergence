@@ -80,7 +80,9 @@ window.Game = (() => {
     const B = pub.balance, rot = Math.max(1, B.forge_rotation || 3);
     const index = Math.floor((pub.round - 1) / rot);
     const start = B.forge_start === 'cannon' ? 'cannon' : 'shop';
-    return { mode: index % 2 === 0 ? start : (start === 'shop' ? 'cannon' : 'shop'), index, roundsLeft: rot - ((pub.round - 1) % rot) };
+    let mode = index % 2 === 0 ? start : (start === 'shop' ? 'cannon' : 'shop');
+    if (pub.forgeFlip) mode = mode === 'shop' ? 'cannon' : 'shop'; // switched by hand (sandbox)
+    return { mode, index, roundsLeft: rot - ((pub.round - 1) % rot) };
   }
 
   // While an attack waits for the defender's answer, the table waits too.
@@ -194,7 +196,7 @@ window.Game = (() => {
     const mod = activeMod(pub);
     const income = roundBy(B.per_turn * ((mod && mod.stardust) || 1), pub);
     me.stardust += income;
-    log(pub, `${me.name}'s turn ${me.turns} (round ${pub.round}): +${income} Stardust, +${B.battle_per_turn}% Battle, +${B.shield_per_turn}% Shield.`);
+    log(pub, `${me.name}'s turn ${me.turns} (round ${pub.round}): +${income} Stardust, +${B.battle_per_turn}% Battle${B.shield_per_turn ? `, +${B.shield_per_turn}% Shield` : ''}.`);
     out.ops.push({ op: 'draw', n: 1 });
     if (me.turns % B.shard_every === 0) out.ops.push({ op: 'draw_shared', n: 1 });
     // "At the start of your turn" automations: your board, and every Upgrade
@@ -449,9 +451,12 @@ window.Game = (() => {
     const d = priv.cards[uid];
     place(out, v.me, uid, d, def, base);
     if (mine) pub.combo = (pub.combo || 0) + 1;
+    // Each card you play on your turn charges the Battle Bar a little.
+    const perCard = mine ? Number(pub.balance.battle_per_card) || 0 : 0;
+    if (perCard) priv.battle = clamp(priv.battle + perCard, 0, 100);
     const how = from === 'offer' ? ' with Reflex, for free' : !mine ? ' (Reflex)' : '';
     const where = base ? ` on ${base === v.me ? 'their own base' : P(out, base).name + "'s base"}` : '';
-    log(pub, `${me.name} plays ${def.name}${where}${how}${cost ? ` for ${cost} Stardust` : ''}.${mine ? ` Combo ×${fmt(Auto.comboMult({ combo: pub.combo, balance: pub.balance }))}.` : ''}`);
+    log(pub, `${me.name} plays ${def.name}${where}${how}${cost ? ` for ${cost} Stardust` : ''}.${mine ? ` Combo ×${fmt(Auto.comboMult({ combo: pub.combo, balance: pub.balance }))}${perCard ? `, +${perCard}% Battle` : ''}.` : ''}`);
     if (base && base !== v.me) fx(pub, { kind: 'shoot', from: { player: v.me }, to: { player: base }, colour: '#ff6b7a', power: 5 });
     if (def.card_type === 'nova') fx(pub, { kind: 'nova', card: uid, def: d, by: v.me, signature: !!def.signature_of });
     fx(pub, { kind: 'play', card: uid, def: d, by: v.me, from: from === 'offer' ? 'offer' : 'hand', colour: colourOf(def) });
@@ -632,9 +637,26 @@ window.Game = (() => {
     else if (target && target.player === v.me) problem = "You can't attack your own Pilot.";
     else if (target && target.player && P(v, target.player).out) problem = 'That Pilot is already down.';
     else if (target && target.player && guardsOf(v, target.player).length) problem = `${P(v, target.player).name} has a Guard unit (${guardsOf(v, target.player).map(u => v.defs[pub.cards[u].def].name).join(', ')}): defeat it before attacking their Pilot.`;
+    else if (target && target.player && attackers.some(u => !myForge.includes(u))) {
+      const away = units.filter(c => !myForge.includes(c.uid)).map(c => v.defs[c.def].name);
+      problem = `Only units in the middle can attack Pilots. Move ${away.join(' and ')} to the middle first, or attack a unit in the middle.`;
+    }
+    else if (target && target.card && !canBeAttacked(v, target.card)) {
+      const tc = pub.cards[target.card];
+      problem = `${v.defs[tc.def].name} is safe at ${pub.players[tc.owner].name}'s base: only units in the middle (and Guard units) can be attacked.`;
+    }
     return { cost, damage, now: now ? now.dmg : 0, loaded: load ? load.dmg : 0, text, problem, cannon, cm, dm };
   }
 
+  // Units at their owner's base are safe from attacks, except Guard units
+  // (they stand in front of the Pilot). Units in the middle can be attacked.
+  function canBeAttacked(v, uid) {
+    const c = v.pub.cards[uid];
+    if (!c || c.str === undefined) return false;
+    return forgeOf(v.pub.players[c.owner]).includes(uid) || hasKeyword(v.defs[c.def], 'guard');
+  }
+  // Pilots can only be attacked by units in the middle.
+  const canHitPilots = (v, attackers) => attackers.length > 0 && attackers.every(u => forgeOf(P(v, v.me)).includes(u));
   const guardsOf = (v, pid) => boardOf(P(v, pid)).filter(u => v.pub.cards[u] && hasKeyword(v.defs[v.pub.cards[u].def], 'guard'));
   const HARD = /own Pilot|already down|isn't your turn|own units|at least one|Waiting for|on the table/;
   function attack(v, attackers, target, opts = {}) {
@@ -983,6 +1005,52 @@ window.Game = (() => {
       case 'bar': { priv[args.bar] = clamp(Math.round(args.value), 0, 100); log(pub, `${who} adjusts their ${args.bar === 'shield' ? 'Shield' : 'Battle'} Bar (sandbox).`); break; }
       case 'strength': { const c = pub.cards[args.card]; if (!c || c.str === undefined) throw new GameError('That unit is gone.'); c.str = Math.round(args.value); if (args.max) c.max = c.str; log(pub, `${who} sets ${v.defs[c.def].name}'s Strength to ${c.str} (sandbox).`); break; }
       case 'exhaust': { const c = pub.cards[args.card]; if (c) c.exhausted = !c.exhausted; break; }
+      case 'combo': {
+        pub.combo = Math.max(0, Math.round(args.value));
+        log(pub, `${who} sets the combo to ${pub.combo} card${pub.combo === 1 ? '' : 's'} (×${fmt(comboOf(pub))}) (sandbox).`);
+        break;
+      }
+      case 'round': {
+        pub.round = Math.max(1, Math.round(args.value));
+        log(pub, `${who} sets the round to ${pub.round}: the Forge is ${forgeMode(pub).mode === 'shop' ? 'the Shop' : 'the Star Cannon'} (sandbox).`);
+        break;
+      }
+      case 'forge_flip': {
+        pub.forgeFlip = !pub.forgeFlip;
+        const now = forgeMode(pub).mode;
+        log(pub, `${who} switches the Forge to ${now === 'shop' ? 'the Shop' : 'the Star Cannon'} (sandbox).`);
+        fx(pub, { kind: 'forge', text: now === 'shop' ? 'The Shop opens' : 'The Star Cannon is ready' });
+        break;
+      }
+      case 'modifier': {
+        const m = (pub.mods || []).find(x => x.id === args.id);
+        pub.modifier = m ? { ...m, round: pub.round } : null;
+        log(pub, m ? `${who} sets this round's modifier to ${m.name}: ${m.text} (sandbox).` : `${who} clears this round's modifier (sandbox).`);
+        if (m) fx(pub, { kind: 'modifier', text: m.name, sub: m.text });
+        break;
+      }
+      case 'cannon_clear': {
+        const n = (pub.cannon || []).length;
+        pub.cannon = [];
+        log(pub, `${who} empties the Star Cannon (${n} shot${n === 1 ? '' : 's'} removed) (sandbox).`);
+        break;
+      }
+      case 'ready_all': {
+        for (const uid of [...boardOf(me), ...me.artifacts]) if (pub.cards[uid]) pub.cards[uid].exhausted = false;
+        log(pub, `${who} readies all their units and artifacts (sandbox).`);
+        break;
+      }
+      case 'give_card': {
+        const d = v.defs[args.def];
+        if (!d) throw new GameError("That card isn't in this match.");
+        const uid = 'sb-' + Date.now().toString(36) + rnd(1e6).toString(36);
+        priv.cards[uid] = args.def;
+        (d.card_type === 'shard' ? priv.shards : priv.hand).push(uid);
+        me.hand = priv.hand.length; me.shards = priv.shards.length;
+        log(pub, `${who} takes a card into their hand (sandbox).`);
+        break;
+      }
+      case 'draw_shared': out.ops.push({ op: 'draw_shared', n: 1 }); break;
       case 'to_discard': {
         const uid = args.card;
         if (pub.cards[uid]) {
@@ -1028,7 +1096,7 @@ window.Game = (() => {
     return finish(v, out);
   }
 
-  return { rulesOnly, effectsOf, isBaseCard, spend, canSpend, spendPrice, rogue, rogueOffer, guardsOf, activeMod, comboOf, forgeMode, RESPONSE_MS, canReveal, hiddenDef, hide, reveal, respond, resolvePending, boostShot, shopAccess, shopOpen, offerPrice, buy,
+  return { canBeAttacked, canHitPilots, rulesOnly, effectsOf, isBaseCard, spend, canSpend, spendPrice, rogue, rogueOffer, guardsOf, activeMod, comboOf, forgeMode, RESPONSE_MS, canReveal, hiddenDef, hide, reveal, respond, resolvePending, boostShot, shopAccess, shopOpen, offerPrice, buy,
     move, forgeOf, boardOf, GameError, defOf, nameOf, isMyTurn, hasKeyword, costOf, combine, startTurn, endTurn, canSkip, skipTurn, housekeeping,
     mulligan, play, keepOffer, sell, attackPreview, attack, tool, alive, IDLE_MS };
 })();

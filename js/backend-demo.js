@@ -47,10 +47,25 @@ window.DemoBackend = class DemoBackend {
 
   async deleteCard(id) { this.cards = this.cards.filter(c => c.id !== id); }
 
+  // Shared notes (the Requests page), kept in memory like everything here.
+  async getNote(id) {
+    this.notes = this.notes || {};
+    return U.clone(this.notes[id] || { id, body: '', version: 0, updated_name: null, updated_at: null });
+  }
+  async saveNote(id, body, version) {
+    this.notes = this.notes || {};
+    const now = this.notes[id];
+    if ((now ? now.version : 0) !== version) return { conflict: true, note: U.clone(now) };
+    this.notes[id] = { id, body: String(body).slice(0, 50000), version: version + 1, updated_name: this.me.name, updated_at: new Date().toISOString() };
+    return { note: U.clone(this.notes[id]) };
+  }
+
   async loadStarter(cards) {
     const keys = new Set(this.cards.map(c => c.starter_key).filter(Boolean));
-    let added = 0, automated = 0;
+    let added = 0, automated = 0, updated = 0;
     for (const have of this.cards) {
+      const patch = have.starter_key ? Starter.updatesFor(have) : null;
+      if (patch) { Object.assign(have, patch); updated++; }
       const src = cards.find(c => c.starter_key && c.starter_key === have.starter_key);
       if (src && Auto.has(src) && !Auto.has(have)) { have.auto = Auto.cleanList(src.auto); automated++; }
     }
@@ -62,7 +77,7 @@ window.DemoBackend = class DemoBackend {
       this.cards.push(n);
       added++;
     }
-    return { added, skipped: cards.length - added, automated };
+    return { added, skipped: cards.length - added, automated, updated };
   }
 
   // Ready-made decks: one for you and two from pretend friends.

@@ -481,7 +481,15 @@ main { padding: 0 20px 80px; }
    ===================================================================== */
 body[data-view="match"] main { padding: 0 12px 24px; }
 .table-loading { padding: 60px; text-align: center; color: var(--muted); }
-.table-wrap { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 14px; max-width: 1600px; margin: 0 auto; padding-top: 10px; }
+.table-wrap { display: grid; grid-template-columns: minmax(0, 1fr) 240px; gap: 12px; max-width: 1800px; margin: 0 auto; padding-top: 10px; }
+.table-wrap.side-hidden { grid-template-columns: minmax(0, 1fr) 26px; }
+.side-head { display: flex; gap: 6px; align-items: center; }
+.side-head .side-tabs { flex: 1; min-width: 0; }
+.side-head .side-tabs .seg-btn { padding-inline: 6px; }
+.side-hide { padding: 4px 9px; }
+.side-reveal { position: sticky; top: 68px; align-self: start; width: 26px; min-height: 150px; padding: 10px 0; border-radius: 12px; border: 1px solid var(--line-soft); background: var(--surface); color: var(--muted); cursor: pointer; font: inherit; font-size: 0.75rem; font-weight: 700; }
+.side-reveal span { writing-mode: vertical-rl; }
+.side-reveal:hover, .side-reveal:focus-visible { color: var(--text, #fff); border-color: var(--line); }
 .table-main { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 .turnbar { position: sticky; top: 58px; z-index: 6; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 8px 12px; border-radius: 14px; background: rgba(24, 19, 59, .92); backdrop-filter: blur(8px); border: 1px solid var(--line-soft); }
 .turnbar .grow { flex: 1; }
@@ -699,7 +707,7 @@ button.pile { cursor: pointer; }
   background: radial-gradient(circle at 35% 30%, #fff, #ffe39a 30%, #ffb02e 60%, #c2560e);
   box-shadow: 0 0 14px 4px rgba(255, 200, 92, .8), 0 0 40px 10px rgba(255, 176, 46, .35); animation: orb-glow 2.2s ease-in-out infinite; }
 @keyframes orb-glow { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(1.35); } }
-.shared-pile { position: absolute; left: 690px; top: 372px; transform: translateY(-50%); }
+.shared-pile { position: absolute; left: 668px; top: 488px; transform: translateY(-50%); }
 @media (prefers-reduced-motion: reduce) { .orb-arm { transition: none; } .turn-orb { animation: none; } }
 
 .my-hud { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; padding: 10px 16px; border-radius: 18px; background: var(--surface); border: 1px solid var(--line-soft); }
@@ -957,6 +965,12 @@ body.is-dragging, body.is-dragging * { cursor: grabbing !important; }
 .p-maker .planet-body { background:
   linear-gradient(115deg, transparent 0 30%, #ff7a3d 31% 33%, transparent 34% 52%, #ffb347 53% 54.5%, transparent 56%),
   linear-gradient(35deg, transparent 0 40%, #ff5a2a 41% 43%, transparent 44%), radial-gradient(circle at 35% 30%, #6b2f22, #3a1410 55%, #150605); }
+/* Requests: a small green world with a comet-bright cap */
+.p-requests { --glow: rgba(120, 255, 170, .5); }
+.p-requests .planet-body { background:
+  radial-gradient(ellipse at 50% 8%, rgba(235, 255, 240, .9) 0 14%, transparent 15%),
+  linear-gradient(160deg, transparent 0 46%, rgba(20, 90, 60, .35) 46% 52%, transparent 52% 70%, rgba(20, 90, 60, .3) 70% 74%, transparent 74%),
+  radial-gradient(circle at 35% 30%, #c9ffd9, #3fbf83 52%, #0d4a33); }
 /* Editors: an icy moon */
 .p-editors { --glow: rgba(180, 240, 255, .5); }
 .p-editors .planet-body { background:
@@ -1135,9 +1149,20 @@ body.is-dragging, body.is-dragging * { cursor: grabbing !important; }
 .stage3d.cine-zoom .scene3d { transform: scale(1.06); }
 @media (prefers-reduced-motion: reduce) { .c3-yaw, .c3-pitch, .c3-recoil, .scene3d { transition: none; } .shop-shadow, .c3.charging .c3-orb { animation: none; } }
 /* Units in the Forge sit in front of the platform, below the cannon or Shop. */
-.ring3d .ring-core .forge-units { position: absolute; left: 50%; top: 182px; translate: -50% 0; margin: 0; padding: 0; flex-wrap: nowrap; }
+/* Each player's units in the middle stand on their side of it. */
+.ring3d .ring-core .forge-units { position: absolute; left: 50%; top: 50%; margin: 0; padding: 6px; flex-wrap: nowrap; gap: 5px; border-radius: 14px;
+  background: radial-gradient(ellipse at 50% 60%, color-mix(in srgb, var(--pc1, #7b5cff) 30%, transparent), color-mix(in srgb, var(--pc2, #7b5cff) 12%, transparent) 60%, transparent 78%); }
+.ring3d .ring-core .forge-units.side-s { top: 176px; translate: -50% 0; }
+.ring3d .ring-core .forge-units.side-n { top: -64px; translate: -50% -50%; }
+.ring3d .ring-core .forge-units.side-w { left: -30px; translate: -50% -50%; }
+.ring3d .ring-core .forge-units.side-e { left: calc(100% + 30px); translate: -50% -50%; }
+.ring3d .ring-core .forge-units.stacked { display: grid; grid-template-columns: repeat(2, auto); }
 .ring3d .ring-core .ring-tag { position: absolute; left: 50%; top: 182px; translate: -50% 0; margin: 0; white-space: nowrap; }
-.ring3d .ring-core .forge-units + .ring-tag { display: none; }
+.ring3d .ring-core .forge-units.side-s ~ .ring-tag { display: none; }
+.forge-groups { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.forge-group { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 8px; border-radius: 14px;
+  background: linear-gradient(160deg, color-mix(in srgb, var(--pc1) 22%, transparent), color-mix(in srgb, var(--pc2) 10%, transparent)); border: 1px solid color-mix(in srgb, var(--pc1) 45%, transparent); }
+.forge-group-name { font-size: 0.75rem; font-weight: 700; color: var(--muted); }
 
 .forge-anchor .forge-object.clickable { pointer-events: auto; }
 
@@ -1180,3 +1205,38 @@ body.is-dragging, body.is-dragging * { cursor: grabbing !important; }
 .attack-cta.on { background: none; color: var(--fg); border-color: var(--line); box-shadow: none; }
 .sel-banner.attack .fire-btn:not(:disabled) { background: linear-gradient(180deg, #ff6b5a, #d6334a); border-color: #ff8a7a; color: #fff; }
 .sel-banner.attack.aim { border-color: #ff6b5a; box-shadow: 0 0 24px rgba(255, 90, 80, .25); }
+
+/* Sandbox tools: a label with −/+ steps */
+.tool-line { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; margin: 4px 0; font-size: 0.85rem; }
+.tool-line > span { font-weight: 700; }
+.tool-steps { display: flex; gap: 3px; flex-wrap: wrap; }
+.tool-steps .btn.sm { padding: 3px 7px; min-width: 0; font-variant-numeric: tabular-nums; }
+.tools select { max-width: 100%; min-width: 0; flex: 1 1 120px; }
+.tools h3 { margin: 14px 0 4px; font-size: 0.85rem; }
+
+/* Requests page */
+.req-page { max-width: 860px; margin: 0 auto; }
+.req-how { padding: 14px 16px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line-soft); margin-bottom: 14px; }
+.req-how p { margin: 0 0 8px; }
+.req-how .hint { margin: 8px 0 0; }
+.req-example { margin: 0; padding: 10px 12px; border-radius: 10px; background: rgba(0, 0, 0, .25); white-space: pre-wrap; font-size: 0.9rem; line-height: 1.5; }
+.req-add { margin-bottom: 10px; }
+.req-add select { flex: 1 1 240px; min-width: 0; }
+.req-text { width: 100%; min-height: 340px; resize: vertical; padding: 14px; border-radius: 14px; border: 1px solid var(--line); background: rgba(6, 8, 24, .6); color: inherit; font: inherit; font-size: 1rem; line-height: 1.6; }
+.req-text:focus-visible { outline: 2px solid var(--accent, #5ce1e6); outline-offset: 2px; }
+.req-summary { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0 12px; font-size: 0.88rem; color: var(--muted); }
+.req-chip { padding: 3px 10px; border-radius: 999px; background: rgba(120, 255, 170, .12); border: 1px solid rgba(120, 255, 170, .35); color: inherit; }
+.req-chip.warn { background: rgba(255, 190, 90, .12); border-color: rgba(255, 190, 90, .45); }
+.req-foot { align-items: center; }
+.req-status { margin: 0; }
+.req-status.error { color: #ff9a9a; }
+
+/* The Forge bar, floating in the table's top-left corner (tilted view) */
+.stage-corner { position: absolute; left: 12px; top: 12px; z-index: 30; width: min(270px, 26%); pointer-events: none; }
+.stage-corner .forge-bar { pointer-events: auto; flex-direction: column; align-items: stretch; gap: 8px; margin: 0; padding: 10px 12px; backdrop-filter: blur(6px); background: rgba(18, 14, 48, .78); }
+.stage-corner .forge-bar.mode-cannon { background: linear-gradient(160deg, rgba(255, 107, 80, .22), rgba(18, 14, 48, .82) 55%); }
+.stage-corner .fb-body { display: flex; flex-wrap: wrap; gap: 6px; }
+.stage-corner .fb-body .hint { font-size: 0.78rem; }
+.stage-corner .fb-mod small { display: block; font-size: 0.75rem; }
+@media (max-width: 760px) { .stage-corner { position: static; width: auto; padding: 8px; } }
+.tools .btn { white-space: normal; text-align: left; }

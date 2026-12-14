@@ -14,6 +14,9 @@ window.SupabaseBackend = class SupabaseBackend {
   check({ data, error }) {
     if (error) {
       const msg = error.message || '';
+      if (/g2_notes/.test(msg) && /does not exist|schema cache|could not find/i.test(msg)) {
+        throw new Error('The Requests page needs a database update: in Supabase, open SQL Editor and run supabase/g2-04-requests.sql, then try again.');
+      }
       if (/g2_[a-z_]+/.test(msg) && /does not exist|schema cache|could not find/i.test(msg)) {
         this.needsSchema = true;
         throw new Error(`This game's tables aren't in your database yet: in Supabase, open SQL Editor and run ${CONFIG.SCHEMA_FILE}, then reload.`);
@@ -110,11 +113,21 @@ window.SupabaseBackend = class SupabaseBackend {
   // starter cards already there their automation if they have none.
   async loadStarter(cards) {
     const auto = this.hasAutoColumn;
-    const have = this.check(await this.sb.from('g2_cards').select(auto ? 'id, starter_key, auto' : 'id, starter_key').not('starter_key', 'is', null));
+    const have = this.check(await this.sb.from('g2_cards').select(auto ? 'id, starter_key, strength, text, auto' : 'id, starter_key, strength, text').not('starter_key', 'is', null));
     const keys = new Set(have.map(r => r.starter_key));
     const rows = cards.filter(c => !keys.has(c.starter_key)).map(c => { const r = this.cardRow(c); if (!auto) delete r.auto; if (!this.hasSignatureColumn) delete r.signature_of; return r; });
     if (rows.length) this.check(await this.sb.from('g2_cards').insert(rows));
-    let automated = 0;
+    let automated = 0, updated = 0;
+    // Bring older printings up to date (only fields nobody has changed by hand).
+    for (const r of have) {
+      const patch = Starter.updatesFor(r);
+      if (!patch) continue;
+      if (!auto) delete patch.auto;
+      if (!Object.keys(patch).length) continue;
+      this.check(await this.sb.from('g2_cards').update({ ...patch, updated_at: new Date().toISOString() }).eq('id', r.id));
+      if (patch.auto) r.auto = patch.auto;
+      updated++;
+    }
     if (auto) {
       for (const r of have) {
         const src = cards.find(c => c.starter_key === r.starter_key);
@@ -124,7 +137,7 @@ window.SupabaseBackend = class SupabaseBackend {
         }
       }
     }
-    return { added: rows.length, skipped: cards.length - rows.length, automated, needsAutoSql: !auto };
+    return { added: rows.length, skipped: cards.length - rows.length, automated, updated, needsAutoSql: !auto };
   }
 
   async uploadImage(file) {
@@ -218,6 +231,25 @@ window.SupabaseBackend = class SupabaseBackend {
     this.check(await this.sb.from('g2_config').upsert({ key, value, updated_at: new Date().toISOString() }));
   }
   async resetConfig(key) { this.check(await this.sb.from('g2_config').delete().eq('key', key)); }
+
+  // ----- shared notes (the Requests page) -----
+  // { body, version, updated_name, updated_at }, or an empty note (version 0).
+  async getNote(id) {
+    const row = this.check(await this.sb.from('g2_notes').select('id, body, version, updated_name, updated_at').eq('id', id).maybeSingle());
+    return row || { id, body: '', version: 0, updated_name: null, updated_at: null };
+  }
+  // Saves only if nobody saved since `version`; otherwise { conflict, note }.
+  async saveNote(id, body, version) {
+    const name = this.me.name;
+    if (!version) {
+      const { data, error } = await this.sb.from('g2_notes').insert({ id, body, updated_name: name }).select('id, body, version, updated_name, updated_at').single();
+      if (error && /duplicate key|unique/i.test(error.message || '')) return { conflict: true, note: await this.getNote(id) };
+      return { note: this.check({ data, error }) };
+    }
+    const rows = this.check(await this.sb.from('g2_notes').update({ body, updated_name: name }).eq('id', id).eq('version', version).select('id, body, version, updated_name, updated_at'));
+    if (!rows.length) return { conflict: true, note: await this.getNote(id) };
+    return { note: rows[0] };
+  }
 
   // ----- site settings shared with Uma TCG (keys start with g2_) -----
   async getSetting(key) {

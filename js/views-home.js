@@ -11,6 +11,7 @@ window.HomeView = (() => {
     { id: 'play', name: 'Play', text: 'Matches and rooms', size: 76, cls: 'p-play', angle: 0.5, speed: 0.16 },
     { id: 'decks', name: 'Decks', text: 'Build and share decks', size: 62, cls: 'p-decks', angle: 2.4, speed: 0.12 },
     { id: 'cards', name: 'Cards', text: 'The card library', size: 96, cls: 'p-cards', angle: 4.2, speed: 0.085 },
+    { id: 'requests', name: 'Requests', text: 'Ask for cards to be automated', size: 42, cls: 'p-requests', angle: 3.3, speed: 0.075 },
     { id: 'maker', name: 'Card maker', text: 'Make and edit cards', size: 56, cls: 'p-maker', angle: 5.7, speed: 0.065, admin: true },
     { id: 'editors', name: 'Editors', text: 'Rules, Shop, sounds and more', size: 46, cls: 'p-editors', angle: 1.3, speed: 0.05, admin: true },
   ];

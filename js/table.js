@@ -8,12 +8,13 @@ window.Table = (() => {
   const fill = (el, ...kids) => el.replaceChildren(...kids.flat(Infinity).filter(k => k != null && k !== false));
 
   // ---------- view settings (per browser) ----------
-  const VIEW_KEY = 'g2-table-view', FACE_KEY = 'g2-table-face';
+  const VIEW_KEY = 'g2-table-view', FACE_KEY = 'g2-table-face', SIDE_KEY = 'g2-table-side';
   const load = (k, d) => { try { return localStorage.getItem(k) || d; } catch (e) { return d; } };
   const save = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* private mode */ } };
   const settings = {
     view: load(VIEW_KEY, window.innerWidth >= 900 ? '3d' : 'flat'),   // '3d' (tilted table) or 'flat'
     face: load(FACE_KEY, 'me'),                                       // rivals' cards face 'me' or 'them'
+    side: load(SIDE_KEY, 'show'),                                     // the Log / Math / Tools panel: 'show' or 'hide'
   };
 
   // ---------- opening and closing ----------
@@ -164,8 +165,7 @@ window.Table = (() => {
       forgeEl(),
       mySeatEl());
     const main = h('div', { class: 'table-main' }, h('div', { class: 'turnbar', id: 'turnbar' }), selBanner(), board, handEl(), comboHud());
-    const side = h('aside', { class: 'table-side' }, sideEl());
-    fill(T.el, h('div', { class: 'table-wrap' + (T.sel ? ' selecting sel-' + T.sel.mode : '') }, main, side), overlays());
+    fill(T.el, h('div', { class: 'table-wrap' + wrapClass() }, main, sideAside()), overlays());
     paintTurnbar();
   }
 
@@ -188,7 +188,7 @@ window.Table = (() => {
         h('label', { class: 'check small' }, h('input', { type: 'checkbox', checked: T.follow, on: { change: e => { T.follow = e.target.checked; refresh(); } } }), 'Follow the turn')) : null,
       h('button', { class: 'btn ghost sm sound-toggle', 'aria-pressed': String(!Sound.isMuted()), title: Sound.isMuted() ? 'Sound is off' : 'Sound is on',
         on: { click: () => { Sound.setMuted(!Sound.isMuted()); paintTurnbar(); } } }, Sound.isMuted() ? 'Sound off' : 'Sound on'),
-      myTurn() ? h('button', { class: 'btn primary', on: { click: endTurn } }, 'End turn') : null);
+      myTurn() ? h('button', { class: 'btn primary', title: 'Shortcut: Space', on: { click: endTurn } }, 'End turn') : null);
   }
 
   function modChip() {
@@ -296,7 +296,7 @@ window.Table = (() => {
           exactBar('Shield', v.priv.shield, 'shield'),
           counts(pid),
           statusChips(p),
-          myTurn() ? h('button', { class: 'btn primary sm seat-end', on: { click: endTurn } }, 'End turn') : null)),
+          myTurn() ? h('button', { class: 'btn primary sm seat-end', title: 'Shortcut: Space', on: { click: endTurn } }, 'End turn') : null)),
       h('div', { class: 'seat-row' }, hiddenPile(pid, 56), unitsRow(pid, 78)),
       p.artifacts.length ? unitsRow(pid, 60, 'artifacts') : null,
       baseRow(pid, 56));
@@ -309,7 +309,12 @@ window.Table = (() => {
       h('div', { class: 'forge-orb', 'aria-hidden': 'true' }),
       h('h3', null, 'The Forge'),
       h('div', { class: 'forge-object-flat' }, forgeObject()),
-      inForge.length ? h('div', { class: 'row-cards forge-units' }, inForge.map(uid => unitEl(uid, 60))) : h('p', { class: 'hint' }, 'Drag a unit here to send it into the Forge.'),
+      inForge.length ? h('div', { class: 'forge-groups' }, pub.seats.filter(pid => (P(pid).forge || []).length).map(pid => {
+        const pc = pilotColours(pid);
+        return h('div', { class: 'forge-group', style: { '--pc1': pc[0], '--pc2': pc[1] || pc[0] } },
+          h('span', { class: 'forge-group-name' }, pid === T.v.me ? 'You' : P(pid).name),
+          h('div', { class: 'row-cards forge-units' }, P(pid).forge.map(uid => unitEl(uid, 60))));
+      })) : h('p', { class: 'hint' }, 'Drag a unit here to send it into the Forge.'),
       forgeBar(),
       h('p', { class: 'hint' }, `Shared deck: ${pub.sharedLeft ?? 0} cards`));
   }
@@ -359,9 +364,11 @@ window.Table = (() => {
     // The cannon and the Shop stand in their own 3D layer over the table, so
     // the table itself stays flat and every card on it can be clicked.
     const layer = h('div', { class: 'forge-layer' }, h('div', { class: 'forge-anchor' }, forgeObject()));
-    const stage = h('div', { class: 'stage3d' }, h('div', { class: 'scene3d' }, top, layer));
-    const main = h('div', { class: 'table-main' }, h('div', { class: 'turnbar', id: 'turnbar' }), selBanner(), stage, forgeBar(), myHud(), handEl(), comboHud());
-    fill(T.el, h('div', { class: 'table-wrap view-3d' + (T.sel ? ' selecting sel-' + T.sel.mode : '') }, main, h('aside', { class: 'table-side' }, sideEl())), overlays());
+    // The Forge bar floats in the table's empty top corner, so the table
+    // itself gets that height.
+    const stage = h('div', { class: 'stage3d' }, h('div', { class: 'scene3d' }, top, layer), h('div', { class: 'stage-corner' }, forgeBar()));
+    const main = h('div', { class: 'table-main' }, h('div', { class: 'turnbar', id: 'turnbar' }), selBanner(), stage, myHud(), handEl(), comboHud());
+    fill(T.el, h('div', { class: 'table-wrap view-3d' + wrapClass() }, main, sideAside()), overlays());
     fitStage(stage, top);
     paintTurnbar();
   }
@@ -407,7 +414,7 @@ window.Table = (() => {
       for (let i = 0; i < 3; i++) { apply(); const r = top.getBoundingClientRect(); k = Math.min(1.25, k * (W - 6) / r.width); }
       // Also fit the height, so your stats and hand stay on screen below it.
       const stageTop = stage.getBoundingClientRect().top + window.scrollY;
-      const availH = Math.max(300, window.innerHeight - stageTop - 330);
+      const availH = Math.max(300, window.innerHeight - stageTop - 250);
       for (let i = 0; i < 2; i++) { apply(); const r = top.getBoundingClientRect(); if (r.height > availH) k *= availH / r.height; }
       apply();
       const r = top.getBoundingClientRect(), sr = stage.getBoundingClientRect();
@@ -495,11 +502,24 @@ window.Table = (() => {
         h('div', { class: 'forge-platform', 'aria-hidden': 'true' }),
         !(T.firing > 0) && fm.mode === 'shop' ? h('div', { class: 'shop-shadow', 'aria-hidden': 'true' }) : null,
         h('div', { class: 'ring-core', on: { click: () => { if (!justDragged() && canShop()) openShop(); } } },
-          inForge.length ? h('div', { class: 'row-cards forge-units' }, inForge.map(u => unitEl(u, 56))) : null,
+          forgeSides(spots),
           h('p', { class: 'ring-tag' }, `${label} · ${fm.roundsLeft} round${fm.roundsLeft === 1 ? '' : 's'} left`))),
       h('div', { class: 'pile shared-pile', title: `Shared deck: ${pub.sharedLeft ?? 0} cards` },
         h('div', { class: 'stack3' }, thick(Cards.back(backUrl(), 54), pub.sharedLeft || 0)), h('span', { class: 'pile-count' }, String(pub.sharedLeft ?? 0)), h('small', { class: 'pile-label' }, 'Shared')),
     ];
+  }
+
+  // Each player's units in the middle stand on their own side of it,
+  // on a soft pad in their Pilot's colours.
+  function forgeSides(spots) {
+    return [{ pid: T.v.me, spot: 's' }, ...spots].map(({ pid, spot }) => {
+      const list = P(pid).forge || [];
+      if (!list.length) return null;
+      const pc = pilotColours(pid), tall = spot === 'w' || spot === 'e';
+      const w = list.length > 3 || (tall && list.length > 2) ? 44 : 56;
+      return h('div', { class: `row-cards forge-units side-${spot}${tall && list.length > 1 ? ' stacked' : ''}`, dataset: { seat: pid }, title: `${P(pid).name}'s units in the middle`,
+        style: { '--pc1': pc[0], '--pc2': pc[1] || pc[0] } }, list.map(u => unitEl(u, w)));
+    });
   }
 
   // The object standing in the Forge: the Star Cannon (with its loaded
@@ -584,7 +604,7 @@ window.Table = (() => {
         myTurn() ? comboPill() : null),
       h('div', { class: 'hud-bars' }, h('div', { class: 'battle-row' }, exactBar('Battle', v.priv.battle, 'battle'), attackButton()), exactBar('Shield', v.priv.shield, 'shield')),
       h('div', { class: 'hud-meta' }, counts(v.me), statusChips(p)),
-      myTurn() ? h('button', { class: 'btn primary', on: { click: endTurn } }, 'End turn') : null);
+      myTurn() ? h('button', { class: 'btn primary', title: 'Shortcut: Space', on: { click: endTurn } }, 'End turn') : null);
   }
 
   // ---------- the Hidden slot ----------
@@ -816,8 +836,8 @@ window.Table = (() => {
       const attack = target => () => { T.sel = null; return commit((x, force) => Game.attack(x, group, target, { force }), { label: 'the attack' }); };
       for (const el of els) {
         const [k, id] = parts(el);
-        if (k === 'player' && id !== v.me && !P(id).out) acts.set(el, { label: `Attack ${P(id).name}`, run: attack({ player: id }) });
-        else if (k === 'unit' && v.pub.cards[id] && v.pub.cards[id].owner !== v.me && v.pub.cards[id].str !== undefined) acts.set(el, { label: `Attack ${def(id).name}`, run: attack({ card: id }) });
+        if (k === 'player' && id !== v.me && !P(id).out && Game.canHitPilots(v, group)) acts.set(el, { label: `Attack ${P(id).name}`, run: attack({ player: id }) });
+        else if (k === 'unit' && v.pub.cards[id] && v.pub.cards[id].owner !== v.me && Game.canBeAttacked(v, id)) acts.set(el, { label: `Attack ${def(id).name}`, run: attack({ card: id }) });
         else if (k === 'forge' && !inForge) acts.set(el, { label: 'Move into the Forge', run: () => moveUnit(src.uid, 'forge') });
         else if (k === 'zone' && id === v.me && inForge) acts.set(el, { label: 'Move back to your base', run: () => moveUnit(src.uid, 'base') });
         else if (k === 'discard' && id === v.me) acts.set(el, { label: 'Move to your discard pile', run: () => commit(x => Game.tool(x, 'to_discard', { card: src.uid }), { label: 'the discard' }) });
@@ -978,9 +998,9 @@ window.Table = (() => {
     }
     if (T.sel.mode === 'attack') {
       if (T.sel.phase !== 'aim') return false;
-      if (t.player) return t.player !== T.v.me && !P(t.player).out;
+      if (t.player) return t.player !== T.v.me && !P(t.player).out && Game.canHitPilots(T.v, T.sel.attackers);
       const c = T.v.pub.cards[t.card];
-      return !!c && c.owner !== T.v.me && c.str !== undefined;
+      return !!c && c.owner !== T.v.me && Game.canBeAttacked(T.v, t.card);
     }
     return false;
   }
@@ -1057,7 +1077,9 @@ window.Table = (() => {
     const warn = pv.problem && !/target|at least one/.test(pv.problem) ? h('p', { class: 'warn-line' }, pv.problem) : null;
     if (s.phase === 'aim') {
       return h('div', { class: 'sel-banner attack aim', role: 'status' },
-        h('div', null, h('strong', null, 'Fire: '), 'click a rival Pilot or an enemy unit to attack it.', h('p', { class: 'hint' }, costLine), warn),
+        h('div', null, h('strong', null, 'Fire: '), Game.canHitPilots(T.v, s.attackers)
+          ? 'click a rival Pilot or an enemy unit in the middle to attack it.'
+          : 'click an enemy unit in the middle (or a Guard) to attack it. To attack a Pilot, every attacker has to be in the middle.', h('p', { class: 'hint' }, costLine), warn),
         h('div', { class: 'row wrap' }, h('button', { class: 'btn ghost sm', on: { click: () => { s.phase = 'pick'; paint(); } } }, 'Back'), cancel));
     }
     return h('div', { class: 'sel-banner attack', role: 'status' },
@@ -1126,12 +1148,20 @@ window.Table = (() => {
   }
 
   // ---------- side panel: log, Math, tools ----------
+  const wrapClass = () => (T.sel ? ' selecting sel-' + T.sel.mode : '') + (settings.side === 'hide' ? ' side-hidden' : '');
+  const setSide = val => { settings.side = val; save(SIDE_KEY, val); paint(); };
+  // The Log / Math / Tools panel, or (hidden) a slim tab to bring it back.
+  function sideAside() {
+    if (settings.side === 'hide') return h('button', { class: 'side-reveal', title: 'Show the Log, Math and Tools panel', 'aria-label': 'Show the Log, Math and Tools panel', on: { click: () => setSide('show') } }, h('span', null, 'Log · Math · Tools'));
+    return h('aside', { class: 'table-side' }, sideEl());
+  }
   function sideEl() {
     const tabs = [['log', 'Log'], ['math', 'Math'], ['tools', 'Tools']];
     const body = h('div', { class: 'side-body' }, T.side === 'log' ? logEl() : T.side === 'math' ? mathEl() : toolsEl());
     setTimeout(() => { const l = document.querySelector('.log-list'); if (l) l.scrollTop = l.scrollHeight; }, 0);
-    return [h('div', { class: 'seg side-tabs', role: 'tablist' }, tabs.map(([id, label]) => h('button', { role: 'tab', 'aria-selected': String(T.side === id), class: 'seg-btn' + (T.side === id ? ' on' : ''),
-      on: { click: () => { T.side = id; paint(); } } }, label))), body];
+    return [h('div', { class: 'side-head' }, h('div', { class: 'seg side-tabs', role: 'tablist' }, tabs.map(([id, label]) => h('button', { role: 'tab', 'aria-selected': String(T.side === id), class: 'seg-btn' + (T.side === id ? ' on' : ''),
+      on: { click: () => { T.side = id; paint(); } } }, label))),
+      h('button', { class: 'btn ghost sm side-hide', title: 'Hide this panel to make the table bigger', 'aria-label': 'Hide this panel', on: { click: () => setSide('hide') } }, '⟩')), body];
   }
   function logEl() {
     return h('ol', { class: 'log-list' }, T.v.pub.log.map(l => h('li', null, l.text)));
@@ -1153,20 +1183,52 @@ window.Table = (() => {
     const v = T.v, pub = v.pub;
     const tokens = Object.values(v.defs).filter(d => d.card_type === 'token');
     const playerSel = h('select', { 'aria-label': 'Player' }, pub.seats.map(pid => h('option', { value: pid }, P(pid).name)));
+    const tool = (kind, args, label, opts = {}) => commit(x => Game.tool(x, kind, args), { label, ...opts });
+    const btn = (text, onClick, title) => h('button', { class: 'btn sm', title, on: { click: onClick } }, text);
+    // −/+ steps for a number, plus "Set…" to type one.
+    const stepper = (name, get, set, steps = [-5, -1, 1, 5]) => h('div', { class: 'tool-steps', role: 'group', 'aria-label': name },
+      steps.map(n => h('button', { class: 'btn ghost sm step', 'aria-label': `${n > 0 ? 'Add' : 'Take away'} ${Math.abs(n)} ${name}`, on: { click: () => set(get() + n) } }, (n > 0 ? '+' : '−') + Math.abs(n))),
+      h('button', { class: 'btn ghost sm', on: { click: () => askNumber(name, get(), set) } }, 'Set…'));
+    const fm = Game.forgeMode(pub), mods = pub.mods || [], mod = Game.activeMod(pub);
+    const shots = (pub.cannon || []).length;
+    // Any card in this match (everyone's decks, the shared deck, tokens), by name.
+    const pool = Object.entries(v.defs).filter(([, d]) => d.card_type !== 'pilot').sort((a, b) => a[1].name.localeCompare(b[1].name));
+    const cardSel = h('select', { 'aria-label': 'Card to take' }, pool.map(([id, d]) => h('option', { value: id }, `${d.name} (${(Data.TYPES[d.card_type] || {}).name || d.card_type})`)));
+    const modSel = h('select', { 'aria-label': 'Round modifier' }, h('option', { value: '' }, 'No modifier'), mods.map(m => h('option', { value: m.id, selected: !!mod && mod.id === m.id }, m.name)));
     return h('div', { class: 'tools' },
       h('p', { class: 'hint' }, 'The table is a sandbox: fix anything by hand. Everyone sees what you change in the log.'),
       h('div', { class: 'tool-row' },
         h('button', { class: 'btn sm', on: { click: undo } }, 'Undo'), h('span', { class: 'hint' }, canUndo() ? `Undo ${T.undo[T.undo.length - 1].label}` : 'Nothing to undo right now')),
-      h('div', { class: 'tool-row' }, h('button', { class: 'btn sm', on: { click: () => commit(x => Game.tool(x, 'draw'), { undoable: false }) } }, 'Draw a card')),
+
+      h('h3', null, 'Combo and rounds'),
+      h('div', { class: 'tool-line' }, h('span', null, `Combo: ${pub.combo || 0} (×${Math.round(Game.comboOf(pub) * 100) / 100})`),
+        stepper('combo', () => pub.combo || 0, val => tool('combo', { value: val }, 'the combo change'), [-1, 1, 3])),
+      h('div', { class: 'tool-line' }, h('span', null, `Round ${pub.round}`),
+        stepper('round', () => pub.round, val => tool('round', { value: val }, 'the round change'), [-1, 1])),
       h('div', { class: 'tool-row' },
-        h('button', { class: 'btn sm', on: { click: () => askNumber('Your Battle Bar (%)', v.priv.battle, val => commit(x => Game.tool(x, 'bar', { bar: 'battle', value: val }), { label: 'the bar change' })) } }, 'Set Battle Bar'),
-        h('button', { class: 'btn sm', on: { click: () => askNumber('Your Shield Bar (%)', v.priv.shield, val => commit(x => Game.tool(x, 'bar', { bar: 'shield', value: val }), { label: 'the bar change' })) } }, 'Set Shield Bar')),
-      h('div', { class: 'tool-row' }, playerSel,
-        h('button', { class: 'btn sm', on: { click: () => askNumber(`${P(playerSel.value).name}'s HP`, P(playerSel.value).hp, val => commit(x => Game.tool(x, 'hp', { player: playerSel.value, value: val }), { label: 'the HP change' })) } }, 'Set HP'),
-        h('button', { class: 'btn sm', on: { click: () => askNumber(`${P(playerSel.value).name}'s Stardust`, P(playerSel.value).stardust, val => commit(x => Game.tool(x, 'stardust', { player: playerSel.value, value: val }), { label: 'the Stardust change' })) } }, 'Set Stardust')),
+        btn(fm.mode === 'shop' ? 'Forge: switch to Cannon' : 'Forge: switch to Shop', () => tool('forge_flip', {}, 'the Forge switch'), 'Switches the Forge between the Shop and the Star Cannon')),
+      mods.length ? h('div', { class: 'tool-row' }, modSel, btn('Apply', () => tool('modifier', { id: modSel.value }, 'the modifier'))) : null,
+      shots ? h('div', { class: 'tool-row' }, btn(`Empty the Star Cannon (${shots} shot${shots === 1 ? '' : 's'})`, () => tool('cannon_clear', {}, 'emptying the cannon'))) : null,
+
+      h('h3', null, 'Cards'),
+      h('div', { class: 'tool-row' },
+        btn('Draw a card', () => tool('draw', {}, 'the draw', { undoable: false })),
+        btn('Draw a shard', () => tool('draw_shared', {}, 'the draw', { undoable: false }), 'Draws from the shared deck'),
+        btn('Ready all my units', () => tool('ready_all', {}, 'readying'))),
+      h('div', { class: 'tool-row' }, cardSel, btn('Take into my hand', () => tool('give_card', { def: cardSel.value }, 'the card'))),
       tokens.length ? h('div', { class: 'tool-row' },
         h('select', { 'aria-label': 'Token', id: 'tok-sel' }, tokens.map(t => h('option', { value: t.id }, `${t.name}${t.strength != null ? ` (${t.strength})` : ''}`))),
-        h('button', { class: 'btn sm', on: { click: () => { const id = document.getElementById('tok-sel').value; commit(x => Game.tool(x, 'token', { def: id }), { label: 'the token' }); } } }, 'Make a token')) : null,
+        btn('Make a token', () => { const id = document.getElementById('tok-sel').value; tool('token', { def: id }, 'the token'); })) : null,
+      h('p', { class: 'hint' }, 'To take a card back from your discard pile, open the pile and press To my hand.'),
+
+      h('h3', null, 'Bars'),
+      h('div', { class: 'tool-line' }, h('span', null, `Battle ${v.priv.battle}%`), stepper('Battle Bar (%)', () => v.priv.battle, val => tool('bar', { bar: 'battle', value: val }, 'the bar change'), [-25, -5, 5, 25])),
+      h('div', { class: 'tool-line' }, h('span', null, `Shield ${v.priv.shield}%`), stepper('Shield Bar (%)', () => v.priv.shield, val => tool('bar', { bar: 'shield', value: val }, 'the bar change'), [-25, -5, 5, 25])),
+
+      h('h3', null, 'Players'),
+      h('div', { class: 'tool-row' }, playerSel),
+      h('div', { class: 'tool-line' }, h('span', null, 'HP'), stepper('HP', () => P(playerSel.value).hp, val => tool('hp', { player: playerSel.value, value: val }, 'the HP change'))),
+      h('div', { class: 'tool-line' }, h('span', null, 'Stardust'), stepper('Stardust', () => P(playerSel.value).stardust, val => tool('stardust', { player: playerSel.value, value: val }, 'the Stardust change'), [-10, -5, 5, 10])),
       h('h3', null, 'Table view'),
       h('div', { class: 'seg' }, [['3d', 'Tilted (2.5D)'], ['flat', 'Flat']].map(([id, label]) => h('button', { class: 'seg-btn' + (settings.view === id ? ' on' : ''), 'aria-pressed': String(settings.view === id),
         on: { click: () => { settings.view = id; save(VIEW_KEY, id); paint(); } } }, label))),
@@ -1389,8 +1451,28 @@ window.Table = (() => {
     }
   }
 
-  // Esc cancels targeting.
-  document.addEventListener('keydown', e => { if (e.key === 'Escape' && T && T.sel && !document.querySelector('.modal-backdrop')) { T.sel = null; paint(); } });
+  // Keys: Esc cancels targeting. Space fires a chosen attack, or ends your
+  // turn. Nothing happens while you type or have a dialog open.
+  document.addEventListener('keydown', e => {
+    if (!T || !T.v || !document.body.contains(T.el)) return;
+    if (document.querySelector('.modal-backdrop')) return;
+    if (e.key === 'Escape' && T.sel) { T.sel = null; paint(); return; }
+    if (e.code !== 'Space' && e.key !== ' ') return;
+    const t = e.target;
+    if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    e.preventDefault();
+    if (e.repeat || T.busy) return;
+    const pub = T.v.pub;
+    if (pub.status !== 'playing' || !myTurn() || pub.pending || T.v.priv.offer) return;
+    if (T.sel && T.sel.mode === 'attack') {
+      if (T.sel.phase === 'pick' && T.sel.attackers.length) { T.sel.phase = 'aim'; paint(); }
+      return;
+    }
+    if (T.sel) return;
+    U.toast('Turn ended (Space).');
+    endTurn();
+  });
 
   return { open, close };
 })();

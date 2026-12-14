@@ -17,8 +17,10 @@ window.CardViews = (() => {
       await App.loadData();
       const bits = [];
       if (r.added) bits.push(`Added ${r.added} starter cards`);
+      if (r.updated) bits.push(`updated ${r.updated} to their newest version`);
       if (r.automated) bits.push(`turned on automation for ${r.automated}`);
-      U.toast(bits.length ? bits.join(' and ') + '.' : 'The starter cards are already in the library.', 'good');
+      const msg = bits.join(', ').replace(/, ([^,]*)$/, ' and $1');
+      U.toast(bits.length ? msg.charAt(0).toUpperCase() + msg.slice(1) + '.' : 'The starter cards are already in the library and up to date.', 'good');
       if (r.needsAutoSql) setTimeout(() => U.toast('To save automation, run supabase/g2-02-automation.sql in Supabase, then load the starter cards again.', 'error'), 3400);
       App.go('cards');
     } catch (e) { U.toast(e.message, 'error'); }
@@ -72,7 +74,7 @@ window.CardViews = (() => {
       h('div', { class: 'page-head' },
         h('h1', null, 'Cards'),
         admin ? h('div', { class: 'row wrap' },
-          h('button', { class: 'btn', on: { click: loadStarter }, title: 'Adds any starter cards the library is missing' }, 'Load starter cards'),
+          h('button', { class: 'btn', on: { click: loadStarter }, title: 'Adds any starter cards the library is missing and updates older versions (cards your group edited keep your edits)' }, 'Load and update starter cards'),
           h('button', { class: 'btn primary', on: { click: () => App.go('maker') } }, 'New card')) : null),
       h('div', { class: 'filters' }, typeSeg, colourSeg, h('div', { class: 'row' }, search, count)),
       grid));

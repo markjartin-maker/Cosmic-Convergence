@@ -56,7 +56,7 @@ window.App = (() => {
   function renderTopbar() {
     const bar = document.getElementById('topbar');
     const ok = app.me && app.me.allowed;
-    const tabs = [['home', 'Home'], ['play', 'Play'], ['cards', 'Cards'], ['decks', 'Decks'], ...(ok && app.me.admin ? [['maker', 'Card maker'], ['editors', 'Editors']] : [])];
+    const tabs = [['home', 'Home'], ['play', 'Play'], ['cards', 'Cards'], ['decks', 'Decks'], ['requests', 'Requests'], ...(ok && app.me.admin ? [['maker', 'Card maker'], ['editors', 'Editors']] : [])];
     bar.replaceChildren(
       h('button', { class: 'brand', on: { click: () => ok && go('home') }, 'aria-label': 'Home' },
         h('span', { class: 'brand-mark', 'aria-hidden': 'true' }, h('i'), h('i')),
@@ -94,6 +94,7 @@ window.App = (() => {
     else if (view === 'match') Table.open(el, arg);
     else if (view === 'decks') DeckViews.renderList(el);
     else if (view === 'deck') DeckViews.renderBuilder(el, arg);
+    else if (view === 'requests') RequestsView.render(el);
   }
 
   function schemaBanner() {
